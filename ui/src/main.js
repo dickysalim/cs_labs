@@ -25,6 +25,7 @@ const store = {
   setItem: (key, value) => { try { window.localStorage.setItem(key, value); } catch { /* not kept */ } },
 };
 let source = null; // see backend.js
+let updated = () => location.reload(); // what a change on disk does; the address keeps the open page
 
 const icon = (d) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
@@ -128,7 +129,7 @@ async function start() {
   barButton('Add project', addProject).classList.add('adds');
   if (source.app) {
     barButton('Refresh', () => location.reload());
-    source.watch(data.projects, () => location.reload()); // the address keeps the open page
+    source.watch(data.projects, (paths) => updated(paths));
   }
   return data;
 }
@@ -346,8 +347,10 @@ start().then((data) => {
   }
 
   // the viewer: the page runs in a frame under the hub's bar; its picture holds the place until it loads
+  let onscreen = ''; // the round in the frame: '' is the current file
   function open(p, hash) {
     if (comparing) { load(panes()[0], p, hash); return; } // History picks the older side
+    onscreen = hash;
     const frame = el('iframe', { title: p.name, allow: 'autoplay; microphone; clipboard-write' });
     source.frame(frame, p, hash);
     // the picture is dropped once the page has faded in, so it never shows around a page being refitted
@@ -521,12 +524,18 @@ start().then((data) => {
     arm();
     place();
   }
+  // the rounds a side can show; the one picked stays picked
+  function choices(select) {
+    const picked = select.value;
+    const names = [['', 'Current file'], ...past.map((v, i) => [v.hash, `v${past.length - i} · ${v.subject}`])];
+    select.replaceChildren(...names.map(([value, textContent]) => el('option', { value, textContent })));
+    select.value = picked;
+  }
   function compare(p) {
     const stage = $('stage');
-    const names = [['', 'Current file'], ...past.map((v, i) => [v.hash, `v${past.length - i} · ${v.subject}`])];
     const pane = (label) => {
       const select = el('select', { className: 'size', ariaLabel: label });
-      select.append(...names.map(([value, textContent]) => el('option', { value, textContent })));
+      choices(select);
       const box = el('div', { className: 'pane' }, el('header', {}, el('b', { textContent: label }), select), el('div', { className: 'body' }));
       select.onchange = () => load(box, p, select.value);
       box.addEventListener('pointerenter', () => choose(panes().indexOf(box)));
@@ -608,6 +617,11 @@ start().then((data) => {
       $('log').style.setProperty('--lanes', width);
       $('log').append(...commits.map((v, i) => node(v.hash, v.subject, `v${commits.length - i} · ${when(v.at)} · ${v.hash}`, v.branches)));
       [...$('log').children].forEach((li, i) => li.firstChild.insertAdjacentHTML('afterbegin', draw(rows[i], i === 0)));
+      if (comparing) panes().forEach((pane) => choices(pane.querySelector('select')));
+      else if (onscreen) { // the list was read again: the older round on screen stays marked
+        const marked = commits.findIndex((v) => v.hash === onscreen);
+        [...$('log').querySelectorAll('button')].forEach((b, i) => b.toggleAttribute('aria-current', i === marked + 1));
+      }
     }).catch(() => { if (viewing === p) $('none').textContent = 'History is unavailable. Check the server, then reopen the page.'; });
   }
   function step(link, p, label) {
@@ -644,8 +658,24 @@ start().then((data) => {
 
   const thumbOf = (p) => document.querySelector(`.card[data-id="${CSS.escape(p.hash)}"] .thumb`);
 
+  // Something changed on disk. On a list, read everything again. On a page, only what is on screen changes, so
+  // zoom and compare stay as they are; the rest is read when the page is left.
+  let stale = false;
+  updated = (paths) => {
+    const p = viewing;
+    if (!p) return location.reload();
+    const file = `${p.project.root}/${p.path}`, commit = `${p.project.root}/.git/logs/HEAD`;
+    if (paths.some((x) => x !== file && x !== commit)) stale = true;
+    if (paths.includes(commit)) versions(p);
+    if (!paths.includes(file)) return;
+    p.edited = Date.now();
+    if (comparing) panes().forEach((pane) => { if (!pane.querySelector('select').value) load(pane, p, ''); });
+    else if (!onscreen) open(p, '');
+  };
+
   // the open project, section or page is kept in the address, so a refresh stays on it
   function route(first) {
+    if (stale && !all.some((p) => p.hash === location.hash)) return location.reload();
     const page = all.find((p) => p.hash === location.hash);
     if (page) {
       // opening: the picture on the card grows into the page

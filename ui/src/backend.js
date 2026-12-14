@@ -88,24 +88,28 @@ function app(desktop) {
     open: (p, file) => desktop.shell.openPath(path(p, file)),
     reveal: (p, file) => desktop.shell.showItemInFolder(path(p, file)),
     shots: (p) => call({ op: 'shots', project: p.id }, 300000),
-    // live reload: look at the pages, their folders and the notes, and say when something there has changed
+    // live update: look at the pages, their folders, the notes and the last commit, and say which have changed
     watch: (projects, changed) => {
       const files = projects.flatMap((p) => {
         const pages = p.pages.map((page) => page.path);
         const folders = new Set(pages.filter((rel) => rel.includes('/')).map((rel) => rel.slice(0, rel.lastIndexOf('/'))));
-        // where a first page arrives. Not the piles or the root: the app writes there itself, and a reload would cut an upload short
-        const waiting = ['pages'];
-        return [...pages, ...folders, ...waiting, 'parked.md', 'principles.md', 'design_system.html'].map((rel) => `${p.root}/${rel}`);
+        // 'pages' is where a first page arrives. Not the piles or the root: the app writes there itself, and a
+        // reload would cut an upload short. The git log moves on every commit.
+        return [...new Set([...pages, ...folders, 'pages', 'parked.md', 'principles.md', 'design_system.html', '.git/logs/HEAD'])].map((rel) => `${p.root}/${rel}`);
       });
-      const look = async () => (await Promise.all(files.map((f) => desktop.fs.stat(f).then((s) => s.mtimeMs, () => 0)))).join();
+      const look = () => Promise.all(files.map((f) => desktop.fs.stat(f).then((s) => s.mtimeMs, () => 0)));
       let seen, pending;
       const tick = async () => {
         if (!document.hidden) {
           const now = await look();
           seen ??= now;
-          // reload once the change has held still for one look, so a file is never shown half written
-          if (now !== seen && now === pending) return changed();
-          pending = now;
+          // act once a change has held still for one look, so a file is never shown half written
+          if (now.join() !== seen.join() && now.join() === pending) {
+            const moved = files.filter((f, i) => now[i] !== seen[i]);
+            seen = now;
+            changed(moved);
+          }
+          pending = now.join();
         }
         setTimeout(tick, 1500);
       };

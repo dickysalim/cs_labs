@@ -40,6 +40,9 @@ function bundle(p, rel, hash) {
   let html = source(rel)?.toString();
   if (html === undefined) throw new Error('no such version');
   const dir = posix.dirname(rel);
+  // an old round loads its scripts and pictures as they were in that commit, not as they are now
+  const then = new Map();
+  const read = (file) => then.get(file) ?? fs.readFileSync(file);
   // the same rule as the server: the path from the page's folder
   const locate = (ref) => {
     const clean = ref.split(/[?#]/)[0];
@@ -47,7 +50,12 @@ function bundle(p, rel, hash) {
     const lab = clean.match(/^\/_lab\/(lab\.(?:js|css))$/);
     if (lab) return path.join(hub.ROOT, 'frame', lab[1]);
     const near = posix.join(dir, clean);
-    return !near.startsWith('..') && hub.find(p, near) ? path.join(p.root, near) : null;
+    if (near.startsWith('..')) return null;
+    const file = path.join(p.root, near);
+    const old = hash && hub.at(p, hash, near);
+    if (old) then.set(file, old);
+    // what git does not keep (libraries, ignored files) is the one there now
+    return old || hub.find(p, near) ? file : null;
   };
   let version = '';
   for (const folder of ['.', ...p.folders]) {
@@ -55,7 +63,7 @@ function bundle(p, rel, hash) {
     if (fs.existsSync(three)) version = JSON.parse(fs.readFileSync(three, 'utf8')).version;
   }
   const safeScript = (code) => code.replace(/<\/script/gi, '<\\/script');
-  const dataUrl = (file) => `data:${MIME[extOf(file)]};base64,${fs.readFileSync(file).toString('base64')}`;
+  const dataUrl = (file) => `data:${MIME[extOf(file)]};base64,${read(file).toString('base64')}`;
   const assets = (text) => text.replace(/(["'`(])((?:\.{0,2}\/)?(?:[\w@.-]+\/)*[\w-]+(?:\.[\w-]+)*\.(?:png|jpe?g|svg|woff2|wav|mp3|glb))(?=["'`)])/g, (m, quote, ref) => {
     const file = locate(ref);
     return file ? quote + dataUrl(file) : m;
@@ -63,11 +71,11 @@ function bundle(p, rel, hash) {
   html = assets(html.replace(/(?:\.{1,2}\/)*(?:shared\/)?node_modules\/three\//g, `https://cdn.jsdelivr.net/npm/three@${version}/`));
   html = html.replace(/<script\b([^>]*?)\ssrc="([^"]+)"([^>]*)><\/script>/g, (m, before, ref, after) => {
     const file = locate(ref);
-    return file ? `<script${before}${after}>${safeScript(assets(fs.readFileSync(file, 'utf8')))}</script>` : m;
+    return file ? `<script${before}${after}>${safeScript(assets(read(file).toString()))}</script>` : m;
   });
   html = html.replace(/<link\b[^>]*\shref="([^"]+\.css[^"]*)"[^>]*>/g, (m, ref) => {
     const file = locate(ref);
-    return file ? `<style>${assets(fs.readFileSync(file, 'utf8'))}</style>` : m;
+    return file ? `<style>${assets(read(file).toString())}</style>` : m;
   });
   // The page runs in a sandbox with no storage of its own, and its links to other lab pages ask the app to open them.
   const shim = `<script>for (const k of ['localStorage', 'sessionStorage']) { try { window[k].length; } catch { const m = new Map(); Object.defineProperty(window, k, { value: { getItem: (n) => (m.has(n) ? m.get(n) : null), setItem: (n, v) => m.set(n, String(v)), removeItem: (n) => m.delete(n), clear: () => m.clear() } }); } }
