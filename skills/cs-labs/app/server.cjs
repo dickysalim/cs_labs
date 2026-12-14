@@ -75,6 +75,8 @@ const notes = (p, name) => readText(path.join(p.root, name)).split(/^## +/m).sli
   const date = /^\d{4}-\d{2}-\d{2}$/.test(lines[0] || '') ? lines.shift() : '';
   return { title, date, note: lines.join(' ').trim() };
 });
+// why each concern's pages are being made: { concern: goal }
+const goals = (p) => readJson(path.join(p.root, 'goals.json'), {});
 const sidebar = (p) => ({ loose: [], sections: [], ...readJson(path.join(p.root, 'sidebar.json'), {}) });
 
 // ---------- reference: any file, one flat folder ----------
@@ -251,10 +253,10 @@ function sendRefThumb(res, p, name, missing) {
 function describe(p, decorate = (page) => page) {
   const empty = { folders: [], files: [], links: [] };
   const base = { id: p.id, name: p.name, root: p.root };
-  const nothing = (error) => ({ ...base, error, pages: [], parked: [], principles: [], sidebar: { loose: [], sections: [] }, reference: empty, generated_assets: empty });
+  const nothing = (error) => ({ ...base, error, pages: [], parked: [], principles: [], goals: {}, sidebar: { loose: [], sections: [] }, reference: empty, generated_assets: empty });
   if (p.error) return nothing(p.error);
   try {
-    return { ...base, pages: pages(p).map((page) => decorate(page)), parked: notes(p, 'parked.md'), principles: notes(p, 'principles.md'), sidebar: sidebar(p), reference: reference(p), generated_assets: reference({ ...p, shelf: 'generated_assets' }) };
+    return { ...base, pages: pages(p).map((page) => decorate(page)), parked: notes(p, 'parked.md'), principles: notes(p, 'principles.md'), goals: goals(p), sidebar: sidebar(p), reference: reference(p), generated_assets: reference({ ...p, shelf: 'generated_assets' }) };
   } catch (error) {
     return nothing(error.message);
   }
@@ -293,6 +295,11 @@ function change(p, what, value) {
     fs.renameSync(from, path.join(bin, free(bin, value.name)));
   } else if (what === 'sidebar') {
     writeJson(path.join(p.root, 'sidebar.json'), { loose: names(value.loose), sections: list(value.sections).map((s) => ({ name: text(s.name), closed: !!s.closed, concerns: names(s.concerns) })), names: Object.fromEntries(Object.entries(value.names || {}).slice(0, 2000).map(([key, name]) => [text(key), text(name)]).filter(([, name]) => name)) });
+  } else if (what === 'goals') {
+    const concern = text(value.concern, 200);
+    const goal = String(value.goal ?? '').trim().slice(0, 2000);
+    const all = Object.fromEntries(Object.entries(goals(p)).filter(([key]) => key !== concern));
+    writeJson(path.join(p.root, 'goals.json'), goal ? { ...all, [concern]: goal } : all);
   } else return { error: 'not found' };
   return { ok: true };
 }
@@ -328,7 +335,7 @@ function writeHub(req, res) {
     });
     return req.pipe(out);
   }
-  if (req.method === 'POST' && ['reference', 'trash', 'sidebar'].includes(what)) {
+  if (req.method === 'POST' && ['reference', 'trash', 'sidebar', 'goals'].includes(what)) {
     return body(req, res, (value) => {
       const answer = change(p, what, value);
       sendJson(res, answer, answer.error ? 404 : 200);

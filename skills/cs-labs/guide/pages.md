@@ -86,9 +86,18 @@ A project is a lab folder with its own git, added to CS Labs; how to start one i
 | `generated_assets/` | Generated pictures and other files, flat, never in sub-folders. Folders shown in CS Labs exist only in `generated_assets/generated_assets_config.json` (`folders`: names; `files`: `{"name.png": {"folder": "13 Login"}}`; `links`). Read it and add to it: the user arranges it too. The files stay out of git. Copy a chosen file into `shared/` before a page uses it |
 | `briefs/` | Build briefs for the agents of the code repositories |
 | `sidebar.json` | The user's sections of Concerns, and their own names for concerns (`names`: name in `lab:concern` to name shown). Set by the user in CS Labs; do not change it. When the user says a shown name, look it up here |
+| `goals.json` | Each concern's goal, `{ "<name in lab:concern>": "<why its pages are made and iterated>" }`. The user edits it in CS Labs |
 | `project.json` | Fields in `format.md` |
 
 Words: a **Concern** is one topic in the sidebar (Onboarding, Watering schedule, Plant profile). A **section** is the user's own group of concerns.
+
+## Concern goals
+
+A goal says why a concern's pages are being made and iterated. Before designing or changing a page, read its concern's entry in `goals.json` and keep the work to it. If a request pulls away from the goal, say so.
+
+No entry: ask the user what the goal is. Write their answer in their words, never a goal you made up, and commit it. The work does not wait for it if they would rather skip.
+
+The user can change a goal in CS Labs at any time, so read it again for each task. Change one yourself only when the user says so. Commit `goals.json` with your next round.
 
 ## Parked tasks, principles and reference
 

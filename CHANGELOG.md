@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Concern goals: each concern says why its pages exist; edit it in the app, and agents read it first.
 - Final: a page the user calls final is committed with that alternative only, and marked.
 - Filter a concern by its labels.
 - Skills: a picked list of agent skills from GitHub, with filters and a request to copy.

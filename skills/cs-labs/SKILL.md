@@ -36,7 +36,7 @@ This copies the app to `~/.cs-labs/app`. Run it again when this skill is newer t
 
 ## Rules that always apply
 
-1. Read the lab's instructions, `design_system.html` and `principles.md` before designing.
+1. Read the lab's instructions, `design_system.html` and `principles.md` before designing. Before designing or changing a page, read its concern's goal in `goals.json` and keep the work to it. No goal there: ask the user what it is, and write their answer (see `guide/pages.md`).
 2. Write only inside the lab. Code repositories are read only; changes to them go in a brief.
 3. A new round changes the **same file** and is **a new commit**, with a message saying what changed. An uncommitted round cannot be recovered. New file only for a new screen or topic.
 4. Never add a git remote or push unless the user asks.

@@ -24,6 +24,7 @@ app_front_end_lab/            the project folder
   design_system.html          design rules, shown as Design System
   principles.md               rules to keep following
   parked.md                   parked tasks
+  goals.json                  why each concern's pages are made; see pages.md
   pages/                      lab pages, in any subfolder
   briefs/                     build briefs for the agents of the code repositories
   shared/                     scripts and pictures the pages use

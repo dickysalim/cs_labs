@@ -330,3 +330,12 @@ dialog.add div { display: flex; justify-content: flex-end; gap: 8px; }
 /* a page the user called final */
 .tag.final { background: var(--accent); color: var(--on-accent); font-weight: 700; }
 .log .tag, .crumbs .tag { margin-left: 8px; font-size: 12px; vertical-align: 1px; }
+
+.goal { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 12px; margin: 16px 24px 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.goal[hidden] { display: none; }
+.goal b { font-size: 12px; font-weight: 650; line-height: 32px; color: var(--muted); }
+.goal p { margin: 0; align-self: center; max-width: 72ch; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
+.goal p.unset { color: var(--muted); }
+.goal form { grid-column: 2 / -1; display: grid; gap: 8px; }
+.goal form div { display: flex; gap: 8px; }
+.goal textarea { width: 100%; min-height: 76px; resize: vertical; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; }

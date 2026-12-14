@@ -324,6 +324,41 @@ start().then((data) => {
     thumb.style.transform = `translateX(${on.offsetLeft}px)`;
   }
 
+  // why this concern's pages exist: read by the user and by agents, kept in goals.json
+  let editingGoal = null; // the concern whose goal is being typed, so a redraw keeps the draft
+  function goalOf(concern) {
+    const box = $('goal');
+    box.hidden = !concern;
+    if (editingGoal && editingGoal === concern) return;
+    editingGoal = null;
+    if (!concern) return;
+    const { project, key } = concern;
+    const goal = Object.hasOwn(project.goals || {}, key) ? String(project.goals[key]) : '';
+    const button = (textContent, onclick, type = 'button') => el('button', { type, className: 'btn', textContent, onclick });
+    const edit = () => {
+      editingGoal = concern;
+      const input = el('textarea', { value: goal, rows: 3, maxLength: 2000, ariaLabel: 'Goal', placeholder: 'Why are these pages being made and iterated? What should they achieve?' });
+      const close = () => { editingGoal = null; goalOf(concern); };
+      const problem = el('p', { role: 'alert', hidden: true });
+      const form = el('form', {}, input, problem, el('div', {}, button('Save', null, 'submit'), button('Cancel', close)));
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const value = input.value.trim();
+        source.change(project, 'goals', { concern: key, goal: value }).then(() => {
+          project.goals = { ...project.goals, [key]: value };
+          close();
+        }).catch((error) => { problem.textContent = `The goal was not saved: ${error.message}.`; problem.hidden = false; });
+      };
+      input.onkeydown = (e) => {
+        if (e.key === 'Escape') close();
+        else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) form.requestSubmit();
+      };
+      box.replaceChildren(el('b', { textContent: 'Goal' }), form);
+      input.focus();
+    };
+    box.replaceChildren(el('b', { textContent: 'Goal' }), el('p', { className: goal ? '' : 'unset', textContent: goal || 'No goal yet. Say why these pages are being made, so you and your agent stay on track.' }), button(goal ? 'Edit' : 'Add goal', edit));
+  }
+
   // the labels on the pages in view, as switches: none on shows everything, several on show any of them
   const labelsOf = (p) => [p.meta.status, p === p.section.latest && 'latest'].filter(Boolean);
   const ORDER = ['final', 'picked', 'latest', 'open', 'shipped', 'reference', 'superseded', 'dropped'];
@@ -360,6 +395,7 @@ start().then((data) => {
     leaveReference(main);
     $('refbar').hidden = true;
     $('note').hidden = true;
+    goalOf(current && !board && !q ? current : null);
     $('list').classList.toggle('enter', enter === 'section');
     $('list').classList.toggle('rows', view === 'list' && !!current && !board);
     let shown;
@@ -733,7 +769,7 @@ start().then((data) => {
   let stale = false;
   updated = (paths) => {
     const p = viewing;
-    if (!p) return location.reload();
+    if (!p) { if (editingGoal) stale = true; else location.reload(); return; }
     const file = `${p.project.root}/${p.path}`, commit = `${p.project.root}/.git/logs/HEAD`;
     if (paths.some((x) => x !== file && x !== commit)) stale = true;
     if (paths.includes(commit)) versions(p);
@@ -802,7 +838,7 @@ start().then((data) => {
   resize();
   $('search').oninput = () => show();
   addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches('select')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches('select, textarea')) return;
     if (viewing) {
       const link = e.key === 'Escape' ? $('back') : e.key === 'ArrowLeft' ? $('prev') : e.key === 'ArrowRight' ? $('next') : null;
       if (link?.href) location.hash = link.hash;
