@@ -35,6 +35,10 @@ Then tell your agent:
 
 > Start a CS Labs lab for the front end of my app.
 
+## Skills
+
+Each project has a **Skills** list: agent skills from GitHub for UI, UX, design and characters, filtered by what you are doing and your stack. Copy a request, paste it to your agent, and it reads the skill and asks before installing it. The list is picked by hand, not audited. To suggest one, edit `ui/src/skills.json`.
+
 ## Try it without an agent
 
 ```bash

@@ -1,0 +1,565 @@
+{
+ "checked": "2026-12-14",
+ "skills": [
+  {
+   "name": "frontend-design",
+   "repo": "anthropics/skills",
+   "path": "skills/frontend-design",
+   "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+   "stars": 207889,
+   "license": "Apache-2.0",
+   "scripts": 0,
+   "doing": [
+    "Design UI"
+   ],
+   "stacks": [
+    "Web"
+   ],
+   "text": "Visual direction and typography, so new UI does not look like a template."
+  },
+  {
+   "name": "impeccable",
+   "repo": "pbakaus/impeccable",
+   "path": ".claude/skills/impeccable",
+   "commit": "f62fb69834780a3794a15656a1121ed51e915c05",
+   "stars": 126302,
+   "license": "Apache-2.0",
+   "scripts": 5,
+   "doing": [
+    "Design UI",
+    "Review UI",
+    "Animation",
+    "Design system"
+   ],
+   "stacks": [
+    "Web",
+    "React Native",
+    "SwiftUI"
+   ],
+   "text": "Design, critique, audit and polish for websites, app UI and design systems."
+  },
+  {
+   "name": "design-taste-frontend",
+   "repo": "Leonxlnx/taste-skill",
+   "path": "skills/taste-skill",
+   "commit": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+   "stars": 129096,
+   "license": "MIT",
+   "scripts": 153,
+   "doing": [
+    "Design UI"
+   ],
+   "stacks": [
+    "Web"
+   ],
+   "text": "Anti-template rules for company websites and landing pages."
+  },
+  {
+   "name": "hallmark",
+   "repo": "Nutlope/hallmark",
+   "path": "skills/hallmark",
+   "commit": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92",
+   "stars": 70126,
+   "license": "MIT",
+   "scripts": 15,
+   "doing": [
+    "Design UI"
+   ],
+   "stacks": [
+    "Web"
+   ],
+   "text": "New websites and pages that look designed, not generated."
+  },
+  {
+   "name": "ui-ux-pro-max",
+   "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+   "path": ".claude/skills/ui-ux-pro-max",
+   "commit": "dc798091282c826f85948d65968ac75492e62b9d",
+   "stars": 163520,
+   "license": "MIT",
+   "scripts": 33,
+   "doing": [
+    "Design UI",
+    "Review UI",
+    "Design system"
+   ],
+   "stacks": [
+    "Any stack"
+   ],
+   "text": "A searchable base of UI and UX rules for web, mobile and desktop."
+  },
+  {
+   "name": "oil-ui",
+   "repo": "oil-oil/oil-ui",
+   "path": ".",
+   "commit": "a772af1462db73c28fec763797fa893eccb6936c",
+   "stars": 4590,
+   "license": "MIT",
+   "scripts": 24,
+   "doing": [
+    "Design UI",
+    "Review UI"
+   ],
+   "stacks": [
+    "Web"
+   ],
+   "text": "Explores three visual directions side by side, then refines one."
+  },
+  {
+   "name": "web-design-guidelines",
+   "repo": "vercel-labs/agent-skills",
+   "path": "skills/web-design-guidelines",
+   "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+   "stars": 35916,
+   "license": "MIT",
+   "scripts": 0,
+   "doing": [
+    "Review UI"
+   ],
+   "stacks": [
+    "Web"
+   ],
+   "text": "Checks UI code against Vercel’s Web Interface Guidelines, accessibility included."
+  },
+  {
+   "name": "react-best-practices",
+   "repo": "vercel-labs/agent-skills",
+   "path": "skills/react-best-practices",
+   "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+   "stars": 35916,
+   "license": "MIT",
+   "scripts": 0,
+   "doing": [
+    "Performance"
+   ],
+   "stacks": [
+    "React"
+   ],
+   "text": "Vercel’s performance rules for React and Next.js."
+  },
+  {
+   "name": "react-native-skills",
+   "repo": "vercel-labs/agent-skills",
+   "path": "skills/react-native-skills",
+   "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+   "stars": 35916,
+   "license": "MIT",
+   "scripts": 0,
+   "doing": [
+    "Performance"
+   ],
+   "stacks": [
+    "React Native",
+    "Expo"
+   ],
+   "text": "Vercel’s best practices for fast React Native apps."
+  },
+  {
+   "name": "shadcn",
+   "repo": "shadcn-ui/ui",
+   "path": "skills/shadcn",
+   "commit": "c666d3cf934de461faf5ebfb24717cf06ab3bbd5",
+   "stars": 130576,
+   "license": "MIT",
+   "scripts": 1,
+   "doing": [
+    "Design UI",
+    "Design system"
+   ],
+   "stacks": [
+    "React",
+    "Tailwind & shadcn"
+   ],
+   "text": "Add, fix and compose shadcn/ui components. From the shadcn team."
+  },
+  {
+   "name": "emil-design-eng",
+   "repo": "emilkowalski/skills",
+   "path": "skills/emil-design-eng",
+   "commit": "8660acef2380863cd8a6f40febd208e4f396d0d2",
+   "stars": 65247,
+   "license": "MIT",
+   "scripts": 0,
+   "doing": [
+    "Design UI",
+    "Animation"
+   ],
+   "stacks": [
+    "Web"
+   ],
+   "text": "Emil Kowalski’s approach to UI polish and the small details."
+  },
+  {
+   "name": "review-animations",
+   "repo": "emilkowalski/skills",
+   "path": "skills/review-animations",
+   "commit": "8660acef2380863cd8a6f40febd208e4f396d0d2",
+   "stars": 65247,
+   "license": "MIT",
+   "scripts": 0,
+   "doing": [
+    "Review UI",
+    "Animation"
+   ],
+   "stacks": [
+    "Web"
+   ],
+   "text": "A strict review of motion and animation code."
+  },
+  {
+   "name": "make-interfaces-feel-better",
+   "repo": "jakubkrehel/make-interfaces-feel-better",
+   "path": "skills/make-interfaces-feel-better",
+   "commit": "10f53d8368fdb7c28c3116ce33dc337d29a3e034",
+   "stars": 4621,
+   "license": "MIT",
+   "scripts": 0,
+   "doing": [
+    "Design UI",
+    "Review UI"
+   ],
+   "stacks": [
+    "Web"
+   ],
+   "text": "Polish: hover states, shadows, borders, type and micro-interactions."
+  },
+  {
+   "name": "apple-design",
+   "repo": "dickwu/apple-design-skill",
+   "path": ".",
+   "commit": "244c4464ceac61de5aedbf5e406fe4734bade999",
+   "stars": 8194,
+   "license": "MIT",
+   "scripts": 8,
+   "doing": [
+    "Review UI"
+   ],
+   "stacks": [
+    "SwiftUI",
+    "Web"
+   ],
+   "text": "Reviews screens against Apple’s Human Interface Guidelines."
+  },
+  {
+   "name": "expo-native-ui",
+   "repo": "expo/skills",
+   "path": "plugins/expo/skills/expo-native-ui",
+   "commit": "6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f",
+   "stars": 4407,
+   "license": "MIT",
+   "scripts": 0,
+   "doing": [
+    "Design UI"
+   ],
+   "stacks": [
+    "Expo",
+    "React Native"
+   ],
+   "text": "Native-feeling Expo screens: Apple style, system colors and controls. From Expo."
+  },
+  {
+   "name": "expo-design-system",
+   "repo": "expo/skills",
+   "path": "plugins/expo/skills/expo-design-system",
+   "commit": "6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f",
+   "stars": 4407,
+   "license": "MIT",
+   "scripts": 0,
+   "doing": [
+    "Design system",
+    "Review UI"
+   ],
+   "stacks": [
+    "Expo",
+    "React Native"
+   ],
+   "text": "Theme, tokens and reusable components for Expo apps. From Expo."
+  },
+  {
+   "name": "expo-animation",
+   "repo": "expo/skills",
+   "path": "plugins/expo/skills/expo-animation",
+   "commit": "6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f",
+   "stars": 4407,
+   "license": "MIT",
+   "scripts": 0,
+   "doing": [
+    "Animation"
+   ],
+   "stacks": [
+    "Expo",
+    "React Native"
+   ],
+   "text": "Motion, gestures and haptics that stay smooth on a phone. From Expo."
+  },
+  {
+   "name": "expo-mascot",
+   "repo": "expo/skills",
+   "path": "plugins/expo-experiments/skills/expo-mascot",
+   "commit": "6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f",
+   "stars": 4407,
+   "license": "MIT",
+   "scripts": 0,
+   "doing": [
+    "Character",
+    "Animation"
+   ],
+   "stacks": [
+    "Expo",
+    "React Native"
+   ],
+   "text": "A 2D app mascot: concept sheet, base image, Rive rig and outfits. Experimental."
+  },
+  {
+   "name": "swiftui-pro",
+   "repo": "twostraws/SwiftUI-Agent-Skill",
+   "path": "swiftui-pro",
+   "commit": "f2920b63995263f57b3e198674e89a602efba6d2",
+   "stars": 6777,
+   "license": "MIT",
+   "scripts": 0,
+   "doing": [
+    "Review UI",
+    "Performance"
+   ],
+   "stacks": [
+    "SwiftUI"
+   ],
+   "text": "Paul Hudson’s review of SwiftUI code against modern APIs."
+  },
+  {
+   "name": "swiftui-expert-skill",
+   "repo": "AvdLee/SwiftUI-Agent-Skill",
+   "path": "skills/swiftui-expert-skill",
+   "commit": "62bd760f005093d1e2e4de5db156e456a5f96400",
+   "stars": 3972,
+   "license": "MIT",
+   "scripts": 13,
+   "doing": [
+    "Design UI",
+    "Performance"
+   ],
+   "stacks": [
+    "SwiftUI"
+   ],
+   "text": "Writing and refactoring SwiftUI for iOS and macOS."
+  },
+  {
+   "name": "react-native-best-practices",
+   "repo": "callstackincubator/agent-skills",
+   "path": "skills/react-native-best-practices",
+   "commit": "59e9d17446a248b21d86f078fcd0bd2d36db1ca4",
+   "stars": 1735,
+   "license": "MIT",
+   "scripts": 0,
+   "doing": [
+    "Performance"
+   ],
+   "stacks": [
+    "React Native",
+    "Expo"
+   ],
+   "text": "Callstack’s guide to frame rate, startup time, size and memory."
+  },
+  {
+   "name": "gsap-core",
+   "repo": "greensock/gsap-skills",
+   "path": "skills/gsap-core",
+   "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+   "stars": 19932,
+   "license": "MIT",
+   "scripts": 0,
+   "doing": [
+    "Animation"
+   ],
+   "stacks": [
+    "Web",
+    "React"
+   ],
+   "text": "The official GSAP skill for web animation."
+  },
+  {
+   "name": "motion-design",
+   "repo": "LottieFiles/motion-design-skill",
+   "path": "skills/motion-design",
+   "commit": "d77a9fc8cb371cab1ba5420df5bfd232cd14c9bb",
+   "stars": 4518,
+   "license": "MIT",
+   "scripts": 0,
+   "doing": [
+    "Animation"
+   ],
+   "stacks": [
+    "Any stack"
+   ],
+   "text": "Timing, easing and choreography principles. From LottieFiles."
+  },
+  {
+   "name": "oil-motion",
+   "repo": "oil-oil/oil-motion",
+   "path": ".",
+   "commit": "e89f2344c6f532d3da2c71e66ddf84c801cc1662",
+   "stars": 3342,
+   "license": "MIT",
+   "scripts": 43,
+   "doing": [
+    "Animation",
+    "Character"
+   ],
+   "stacks": [
+    "Web"
+   ],
+   "text": "Turns video or image sequences into web animation driven by scroll or pointer. Written in Chinese."
+  },
+  {
+   "name": "pixel2motion",
+   "repo": "nolangz/pixel2motion",
+   "path": ".",
+   "commit": "79e1304f1e6f8bebcb89ea31ca014c4ff0964d4c",
+   "stars": 2799,
+   "license": "MIT",
+   "scripts": 11,
+   "doing": [
+    "Logo & brand",
+    "Animation"
+   ],
+   "stacks": [
+    "Web"
+   ],
+   "text": "Turns a picture of a logo into a clean SVG and animates it."
+  },
+  {
+   "name": "logo-design",
+   "repo": "kaankiziltug/logo-design-skill",
+   "path": "skills/logo-design",
+   "commit": "9e92d677c1c4b971c13f492d62d81a3de7d27442",
+   "stars": 9260,
+   "license": "MIT",
+   "scripts": 9,
+   "doing": [
+    "Logo & brand"
+   ],
+   "stacks": [
+    "Any stack"
+   ],
+   "text": "Logo and brand mark, from brief to final files."
+  },
+  {
+   "name": "canvas-design",
+   "repo": "anthropics/skills",
+   "path": "skills/canvas-design",
+   "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+   "stars": 207889,
+   "license": "Apache-2.0",
+   "scripts": 0,
+   "doing": [
+    "Art & illustration"
+   ],
+   "stacks": [
+    "Any stack"
+   ],
+   "text": "Posters and static art as PNG or PDF."
+  },
+  {
+   "name": "algorithmic-art",
+   "repo": "anthropics/skills",
+   "path": "skills/algorithmic-art",
+   "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+   "stars": 207889,
+   "license": "Apache-2.0",
+   "scripts": 1,
+   "doing": [
+    "Art & illustration"
+   ],
+   "stacks": [
+    "Web"
+   ],
+   "text": "Generative art with p5.js: flow fields and particles."
+  },
+  {
+   "name": "claude-animation",
+   "repo": "buildwithhanif/claude-animation-skill",
+   "path": "plugins/claude-animation/skills/claude-animation",
+   "commit": "4ddb8c80fdec96dc9f55d4b9bdee60bde6f0134b",
+   "stars": 215,
+   "license": "MIT",
+   "scripts": 19,
+   "doing": [
+    "Character",
+    "Animation",
+    "Art & illustration"
+   ],
+   "stacks": [
+    "Web"
+   ],
+   "text": "Short hand-drawn 2D animation in JavaScript, characters included."
+  },
+  {
+   "name": "hatch-pet",
+   "repo": "openai/skills",
+   "path": "skills/.curated/hatch-pet",
+   "commit": "49f948faa9258a0c61caceaf225e179651397431",
+   "stars": 29620,
+   "license": "Apache-2.0",
+   "scripts": 8,
+   "doing": [
+    "Character",
+    "Animation"
+   ],
+   "stacks": [
+    "Codex"
+   ],
+   "text": "Animated pet and spritesheet from character art, in the Codex pet format."
+  },
+  {
+   "name": "gimi-illustration",
+   "repo": "GiMi-Xiaomi/gimi-illustration-skill",
+   "path": ".",
+   "commit": "0f602eaf5c50c8b0c7a4619ce53095cfc9e30622",
+   "stars": 740,
+   "license": "MIT",
+   "scripts": 0,
+   "doing": [
+    "Art & illustration",
+    "Character"
+   ],
+   "stacks": [
+    "Any stack"
+   ],
+   "text": "Article illustrations in several styles, with your own character. Made for Chinese text."
+  },
+  {
+   "name": "theme-factory",
+   "repo": "anthropics/skills",
+   "path": "skills/theme-factory",
+   "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+   "stars": 207889,
+   "license": "Apache-2.0",
+   "scripts": 0,
+   "doing": [
+    "Slides & docs",
+    "Design system"
+   ],
+   "stacks": [
+    "Any stack"
+   ],
+   "text": "Ten ready color and font themes for slides, docs and pages."
+  },
+  {
+   "name": "design-md",
+   "repo": "google-labs-code/stitch-skills",
+   "path": "plugins/stitch-utilities/skills/design-md",
+   "commit": "953d8f86cb1d19517afc93350e376b56778ee73e",
+   "stars": 18037,
+   "license": "Apache-2.0",
+   "scripts": 0,
+   "doing": [
+    "Design system"
+   ],
+   "stacks": [
+    "Any stack"
+   ],
+   "text": "Writes a DESIGN.md from a Google Stitch project. Needs Stitch."
+  }
+ ]
+}

@@ -2,6 +2,7 @@ import './style.css';
 import { lanes, draw } from './graph.js';
 import { arrange, concerns } from './sidebar.js';
 import { referenceWindow, leaveReference } from './reference.js';
+import { skillsWindow } from './skills.js';
 import { backend, STATIC } from './backend.js';
 
 // Nothing project-specific lives here: every project folder tells the hub its own pages, concerns and notes.
@@ -10,12 +11,13 @@ const el = (tag, props, ...kids) => { const n = Object.assign(document.createEle
 const slug = (name) => name.toLowerCase().replace(/\W+/g, '-');
 const day = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const SORTS = { new: (a, b) => b.created - a.created, edited: (a, b) => b.edited - a.edited, old: (a, b) => a.created - b.created };
-// the three lists every project has, above its concerns
+// the lists every project has, above its concerns
 const BOARDS = [
   ['parked', 'Parked Tasks', 'Nothing parked. Say “Park it” to keep something for later.'],
   ['principles', 'Principles', 'No principles saved yet.'],
   ['reference', 'Reference', 'Nothing here yet. Drop files on this window.'],
   ['generated_assets', 'Generated assets', 'Nothing here yet. Drop files on this window.'],
+  ['skills', 'Skills', 'No skill fits both filters.'],
 ];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const root = document.documentElement;
@@ -42,6 +44,7 @@ const ICONS = {
   reference: icon('<path d="M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h14"/>'),
   generated_assets: icon('<path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 16l5-5 4 4 3-3 6 6"/>'),
   design: icon('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/>'),
+  skills: icon('<path d="m12 3 2.6 5.6 6 .7-4.5 4.2 1.2 6L12 16.4 6.7 19.5l1.2-6-4.5-4.2 6-.7z"/>'),
   moon: icon('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
 };
 document.querySelectorAll('[data-icon]').forEach((n) => { n.innerHTML = ICONS[n.dataset.icon]; });
@@ -330,6 +333,7 @@ start().then((data) => {
     const files = board === 'reference' || board === 'generated_assets';
     main.classList.toggle('board', !!board && !files);
     main.classList.toggle('reference', files);
+    main.classList.toggle('skills', board === 'skills');
     leaveReference(main);
     $('refbar').hidden = true;
     $('note').hidden = true;
@@ -349,7 +353,10 @@ start().then((data) => {
       $('name').textContent = current.name;
       noun = ['item', 'items'];
       none = current.none;
-      if (board === 'reference' || board === 'generated_assets') {
+      if (board === 'skills') {
+        noun = ['skill', 'skills'];
+        shown = { length: skillsWindow({ list: $('list'), bar: $('refbar'), project: current.project, redraw: () => show() }) };
+      } else if (board === 'reference' || board === 'generated_assets') {
         // the second pile is the same window, on the project seen with the other folder
         const project = board === 'reference' ? current.project : { ...current.project, id: `${current.project.id}~${board}`, shelf: board, reference: current.project.generated_assets };
         const n = referenceWindow({

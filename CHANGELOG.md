@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Skills: a picked list of agent skills from GitHub, with filters and a request to copy.
+- Install screen for the desktop page.
+- Old rounds load their own shared files; a change on disk updates only what it touched.
+
 ## 0.1.0
 
 First public version.
