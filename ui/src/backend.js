@@ -2,7 +2,7 @@
 //   server  the local server (server.cjs)
 //   app     the installed desktop app: reads and writes the folders itself, through bridge.cjs
 // A page shown by the app runs in a sandbox, so it cannot use the app's access to the disk.
-const STATIC = import.meta.env.MODE === 'static';
+export const STATIC = import.meta.env.MODE === 'static';
 const json = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(`${url} answered ${r.status}`); return r.json(); });
 const IMAGE = /\.(png|jpe?g|gif|webp|avif|svg)$/i;
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', svg: 'image/svg+xml', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', flac: 'audio/flac' };

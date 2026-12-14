@@ -2,7 +2,7 @@ import './style.css';
 import { lanes, draw } from './graph.js';
 import { arrange, concerns } from './sidebar.js';
 import { referenceWindow, leaveReference } from './reference.js';
-import { backend } from './backend.js';
+import { backend, STATIC } from './backend.js';
 
 // Nothing project-specific lives here: every project folder tells the hub its own pages, concerns and notes.
 const $ = (id) => document.getElementById(id);
@@ -103,27 +103,60 @@ function dockIcon(desktop) {
   logo.src = document.querySelector('link[rel=icon]').href.replace("viewBox", "width='256' height='256' viewBox");
 }
 
-// the app window without access to files shows what to do, and nothing else
-function blocked({ desktop, state }) {
+// what the install screen covers cannot be reached by keyboard either
+const behind = (covered) => document.querySelectorAll('body > aside, body > main').forEach((e) => { e.inert = covered; });
+
+// The desktop page needs the installed app and leave to use files. Until it has both, one screen stands in
+// front of everything and says the next step. It first shows only the logo, while the app answers.
+function gate() {
+  const logo = document.querySelector('.brand svg').cloneNode(true);
+  logo.setAttribute('width', 72);
+  logo.setAttribute('height', 72);
+  const screen = el('div', { id: 'gate' });
+  screen.append(el('div', {}));
+  screen.firstChild.append(logo);
+  document.body.append(screen);
+  behind(true);
+  return screen;
+}
+
+async function blocked({ desktop, state }, screen) {
+  const installed = !state && (await desktop?.install?.state().catch(() => null)) === 'installed';
   const act = async () => {
     if (state) {
       const asked = state === 'denied' ? desktop.permissions.manage() : desktop.permissions.request(['full-access']);
       await asked.catch(() => {});
       if ((await desktop.permissions.state('full-access')) === 'granted') location.reload();
-    } else await desktop.install.request();
+    } else if (installed) await desktop.install.open?.();
+    else await desktop.install.request();
   };
-  $('empty').hidden = false;
-  $('empty').textContent = state ? 'CS Labs reads your projects from this computer. Allow it to use your files.'
-    : desktop?.install ? 'Install CS Labs as an app, then open it from your apps.' : 'Open this page in the Claude desktop app and install it.';
-  if (state || desktop?.install) barButton(state ? 'Use my files' : 'Install app', act);
+  const [title, lead, label] = state
+    ? ['Allow file access', 'CS Labs reads and writes your projects on this computer.', 'Use my files']
+    : installed ? ['CS Labs is installed', 'Your projects open in the app.', 'Open app']
+      : ['Install CS Labs', 'Your projects live on this computer, so CS Labs runs as an app.', desktop?.install ? 'Install app' : ''];
+  const card = screen.firstChild;
+  card.append(el('h1', { textContent: title }), el('p', { textContent: lead }));
+  if (label) {
+    const button = el('button', { type: 'button', className: 'primary', textContent: label });
+    button.onclick = () => act().catch(() => {});
+    card.append(button);
+  } else card.append(el('p', { className: 'how', textContent: 'Open this page in the Claude desktop app to install it.' }));
+  if (!state && !installed) {
+    const steps = el('ol', {});
+    steps.append(...['Install the app', 'Open it from your apps', 'Allow file access'].map((textContent) => el('li', { textContent })));
+    card.append(steps, el('p', { className: 'other', textContent: 'Rather not install? Ask your agent to “open CS Labs” to use it in the browser.' }));
+  }
   // not asked yet for this version: bring the question up without a hunt for the button
-  if (state === 'prompt' && !document.hidden) act();
+  if (state === 'prompt' && !document.hidden) act().catch(() => {});
 }
 
 async function start() {
+  const screen = STATIC ? gate() : null;
   const found = await backend();
   if (found.desktop) dockIcon(found.desktop);
-  if (!found.use) { blocked(found); return null; }
+  if (!found.use) { await blocked(found, screen); return null; }
+  screen?.remove();
+  behind(false);
   source = found.use;
   const data = await source.load();
   barButton('Add project', addProject).classList.add('adds');
