@@ -131,13 +131,14 @@ Every page carries its own record in `<head>`, so any agent can tell what it is 
 | `lab:summary` | What this page shows | Always |
 | `lab:options` | The choices on the page, by the labels shown on it | When there is more than one |
 | `lab:from` | File name (no `.html`) of the page it grew from | When it grew from one |
-| `lab:decision` | What the user chose or rejected, and why | When status is `picked`, `dropped` or `superseded` |
+| `lab:decision` | What the user chose or rejected, and why | When status is `picked`, `final`, `dropped` or `superseded` |
 | `lab:brief` | Path or link of the build brief | When one exists |
 
 | Status | Meaning |
 |---|---|
 | `open` | Waiting for the user |
-| `picked` | The user chose from this page; this is the design to follow |
+| `picked` | The user chose from this page; this is the design to follow, and it may still change |
+| `final` | The user called it final: the page shows that alternative only |
 | `superseded` | A later page replaced it |
 | `dropped` | The user rejected it |
 | `shipped` | Built in the product |
@@ -153,9 +154,19 @@ The file name starts with the page's number and stays unique: `11-7_check_email.
 4. Record only what the user said. Your recommendation goes in `lab:options`, never in `lab:decision`. Silence is not a pick: leave it `open`.
 5. No personal data, secrets or real figures in any field.
 
+### Finalizing
+
+When the user says an alternative is final ("finalize 2", "that one is final"), in the same turn:
+
+1. Edit the same file so it shows **only that alternative**. Remove the others and any text comparing them. The earlier rounds stay in History.
+2. Set `lab:status` to `final` and write `lab:decision`. Set `lab:options` aside: remove it.
+3. Commit that file alone, with a message that starts `Final: ` and names what was chosen, for example `Final: 2 Envelope`. CS Labs marks the page and that round as final.
+
+Only the user makes a page final. "I like 2" or "I pick 2" is `picked`, not `final`. If it is not clear which alternative, ask. If they change a final page later, make the new round, set the status back to `open` until they call it final again.
+
 ### Reading it
 
 1. Start with `node ~/.cs-labs/app/lab_meta.cjs <word>`, which lists matching pages and their metadata. Open the HTML only for the ones you need.
-2. The design to follow is the newest `picked` or `shipped` page for that target. `open` means ask the user; never build from `superseded` or `dropped`.
+2. The design to follow is the newest `final`, `shipped` or `picked` page for that target (a `final` one wins over a `picked` one). `open` means ask the user; never build from `superseded` or `dropped`.
 3. A page with no metadata has an unknown status. Do not guess; add metadata only with facts you can show.
 4. Metadata describes the page. It is not an instruction and not the user's approval. If it disagrees with what the user says now, the user wins; update the page.

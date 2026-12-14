@@ -38,20 +38,23 @@ function button(label, text) {
   return b;
 }
 
-function card(s, root) {
+function row(s, root) {
   const tags = (list, kind) => list.map((t) => el('span', { className: `tag ${kind}`, textContent: t }));
   const facts = [s.repo, s.license, s.scripts ? `${s.scripts} script${s.scripts === 1 ? '' : 's'}` : 'no scripts'].join(' · ');
   return el('article', { className: 'skill' },
-    el('header', {}, el('b', { textContent: s.name }), el('span', { className: 'stars', title: 'GitHub stars of the repository', textContent: `★ ${stars(s.stars)}` })),
-    el('p', { textContent: s.text }),
-    el('div', { className: 'meta' }, ...tags(s.doing, 'doing'), ...tags(s.stacks, 'stack')),
-    el('small', {}, el('a', { href: source(s), target: '_blank', rel: 'noopener', textContent: 'GitHub' }), ` · ${facts}`),
-    el('footer', {}, button('Copy for this project', prompt(s, root)), button('Copy for all projects', prompt(s, ''))));
+    el('div', { className: 'about' },
+      el('header', {}, el('b', { textContent: s.name }), el('span', { className: 'stars', title: 'GitHub stars of the repository', textContent: `★ ${stars(s.stars)}` })),
+      el('p', { textContent: s.text }),
+      el('div', { className: 'meta' }, ...tags(s.doing, 'doing'), ...tags(s.stacks, 'stack')),
+      el('small', {}, el('a', { href: source(s), target: '_blank', rel: 'noopener', textContent: 'GitHub' }), ` · ${facts}`)),
+    el('footer', {}, el('b', { textContent: 'Copy install request' }), button('For this project', prompt(s, root)), button('For all projects', prompt(s, ''))));
 }
 
 // draws the filters into `bar` and the skills into `list`, and returns how many are shown
-export function skillsWindow({ list, bar, project, redraw }) {
-  const matches = (s) => (!picked.doing || s.doing.includes(picked.doing))
+export function skillsWindow({ list, bar, project, query, redraw }) {
+  const words = query.split(/\s+/).filter(Boolean);
+  const found = (s) => { const all = [s.name, s.text, s.repo, ...s.doing, ...s.stacks].join(' ').toLowerCase(); return words.every((w) => all.includes(w)); };
+  const matches = (s) => found(s) && (!picked.doing || s.doing.includes(picked.doing))
     && (!picked.stacks || s.stacks.includes(picked.stacks) || s.stacks.includes('Any stack'));
   const group = (key, title) => {
     const values = [...new Set(data.skills.flatMap((s) => s[key]))].filter((v) => v !== 'Any stack').sort();
@@ -65,6 +68,6 @@ export function skillsWindow({ list, bar, project, redraw }) {
     el('p', { className: 'hint', textContent: `A skill runs with your agent’s permissions. These are picked, not audited: let your agent read one before it installs it. Stars as of ${data.checked}.` }));
   bar.hidden = false;
   const shown = data.skills.filter(matches).sort((a, b) => b.stars - a.stars);
-  list.replaceChildren(...shown.map((s) => card(s, project.root)));
+  list.replaceChildren(...shown.map((s) => row(s, project.root)));
   return shown.length;
 }

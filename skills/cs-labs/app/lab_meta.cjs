@@ -15,7 +15,7 @@ for (const project of projects()) {
     console.log(`  title: ${page.title}`);
     for (const [key, value] of Object.entries(page.meta)) console.log(`  ${key}: ${value}`);
     const missing = REQUIRED.filter((key) => !page.meta[key]);
-    if (['picked', 'dropped', 'superseded'].includes(page.meta.status) && !page.meta.decision) missing.push('decision');
+    if (['picked', 'final', 'dropped', 'superseded'].includes(page.meta.status) && !page.meta.decision) missing.push('decision');
     if (missing.length) console.log(`  MISSING: ${missing.join(', ')}`);
   }
 }

@@ -324,10 +324,33 @@ start().then((data) => {
     thumb.style.transform = `translateX(${on.offsetLeft}px)`;
   }
 
+  // the labels on the pages in view, as switches: none on shows everything, several on show any of them
+  const labelsOf = (p) => [p.meta.status, p === p.section.latest && 'latest'].filter(Boolean);
+  const ORDER = ['final', 'picked', 'latest', 'open', 'shipped', 'reference', 'superseded', 'dropped'];
+  const wanted = new Set();
+  let wantedIn = null;
+  function labelled(pages) {
+    if (wantedIn !== current) { wanted.clear(); wantedIn = current; }
+    const rank = (l) => (ORDER.indexOf(l) + 1 || ORDER.length + 1);
+    const labels = [...new Set(pages.flatMap(labelsOf))].sort((a, b) => rank(a) - rank(b));
+    for (const l of wanted) if (!labels.includes(l)) wanted.delete(l);
+    if (!labels.length) return pages;
+    $('refbar').replaceChildren(el('div', { role: 'group', ariaLabel: 'Show labels' }, ...labels.map((l) => {
+      const count = pages.filter((p) => labelsOf(p).includes(l)).length;
+      const chip = el('button', { type: 'button', className: 'chip', textContent: `${l[0].toUpperCase()}${l.slice(1)} ${count}`, ariaPressed: String(wanted.has(l)) });
+      chip.onclick = () => { if (!wanted.delete(l)) wanted.add(l); show(); };
+      return chip;
+    })));
+    $('refbar').hidden = false;
+    return wanted.size ? pages.filter((p) => labelsOf(p).some((l) => wanted.has(l))) : pages;
+  }
+
   // enter: 'section' plays the cards in, anything else just swaps them
   function show(enter) {
     const q = current ? query() : '';
-    const board = !q && current?.board;
+    const board = (!q || current?.board === 'skills') && current?.board;
+    $('search').placeholder = board === 'skills' ? 'Search skills' : 'Search this project';
+    $('search').ariaLabel = $('search').placeholder;
     const main = document.querySelector('main');
     document.body.classList.toggle('picker', !current);
     const files = board === 'reference' || board === 'generated_assets';
@@ -355,7 +378,8 @@ start().then((data) => {
       none = current.none;
       if (board === 'skills') {
         noun = ['skill', 'skills'];
-        shown = { length: skillsWindow({ list: $('list'), bar: $('refbar'), project: current.project, redraw: () => show() }) };
+        shown = { length: skillsWindow({ list: $('list'), bar: $('refbar'), project: current.project, query: q, redraw: () => show() }) };
+        if (q) none = `No skill matches “${q}”.`;
       } else if (board === 'reference' || board === 'generated_assets') {
         // the second pile is the same window, on the project seen with the other folder
         const project = board === 'reference' ? current.project : { ...current.project, id: `${current.project.id}~${board}`, shelf: board, reference: current.project.generated_assets };
@@ -376,6 +400,7 @@ start().then((data) => {
       shown = (q ? current.project.pages.filter((p) => `${p.round} ${p.name} ${p.line} ${p.file} ${Object.values(p.meta).join(' ')}`.toLowerCase().includes(q)) : [...current.mine]).sort(SORTS[sort]);
       $('name').textContent = q ? 'Search results' : Number.isFinite(current.number) ? `${pad(current.number)} · ${current.name}` : current.name;
       if (q) none = `Nothing matches “${q}”. Try a screen name or a round number.`;
+      shown = labelled(shown);
       $('list').replaceChildren(...shown.map(card));
     }
     $('count').textContent = `${shown.length} ${noun[shown.length === 1 ? 0 : 1]}`;
@@ -625,7 +650,11 @@ start().then((data) => {
   function versions(p) {
     const when = (ms) => new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const node = (hash, name, meta, branches) => {
-      const text = el('span', {}, el('b', { textContent: name }), el('small', { textContent: meta }));
+      // the commit that settled a page starts with "Final:" (see the page guide)
+      const final = /^final:\s*/i.test(name);
+      const title = el('b', { textContent: name.replace(/^final:\s*/i, '') });
+      if (final) title.append(el('span', { className: 'tag final', textContent: 'final' }));
+      const text = el('span', {}, title, el('small', { textContent: meta }));
       if (branches.length) text.append(el('span', { className: 'branches' }, ...branches.map((b) => el('i', { textContent: b }))));
       const button = el('button', { type: 'button' }, text);
       if (!hash) button.setAttribute('aria-current', 'true');
@@ -680,6 +709,7 @@ start().then((data) => {
     if (!p) { $('stage').replaceChildren(); return; }
     current = p.section;
     $('vname').textContent = p.round ? `${p.round} · ${p.name}` : p.name;
+    if (p.meta.status === 'final') $('vname').append(el('span', { className: 'tag final', textContent: 'final' }));
     $('back').href = current.hash;
     $('cproject').textContent = p.project.name;
     $('cproject').href = p.project.home.hash;

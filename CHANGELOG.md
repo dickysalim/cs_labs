@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Final: a page the user calls final is committed with that alternative only, and marked.
+- Filter a concern by its labels.
 - Skills: a picked list of agent skills from GitHub, with filters and a request to copy.
 - Install screen for the desktop page.
 - Old rounds load their own shared files; a change on disk updates only what it touched.

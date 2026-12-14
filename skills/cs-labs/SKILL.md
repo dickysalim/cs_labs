@@ -1,6 +1,6 @@
 ---
 name: cs-labs
-description: Design with the user in CS Labs, a local gallery of HTML pages with history and compare. Use when the user asks to start a lab, show design alternatives or mockups, revise a numbered page such as 13-2, pick or drop one, park an idea, or open CS Labs.
+description: Design with the user in CS Labs, a local gallery of HTML pages with history and compare. Use when the user asks to start a lab, show design alternatives or mockups, revise a numbered page such as 13-2, pick, finalize or drop one, park an idea, or open CS Labs.
 ---
 
 # CS Labs
@@ -28,6 +28,7 @@ This copies the app to `~/.cs-labs/app`. Run it again when this skill is newer t
 | "Show me alternatives of …" | New page, or a new round of the existing one | `guide/pages.md` |
 | "Change …", "revise 13-2" | Edit that file, commit | |
 | "I pick 2", "drop it" | Set `lab:status` and `lab:decision`, commit | `guide/pages.md` |
+| "Finalize 2", "2 is the final one" | Leave only that alternative on the page, set `lab:status` to `final`, commit as `Final: <what was chosen>` | `guide/pages.md` |
 | "Park it" | Add to `parked.md`. Do not start it | |
 | "Always …", "never …" | Add to `principles.md` | |
 | "Build it" | Write `briefs/NN-N_name.md`: page, commit, what to build, every state, files to change | |
