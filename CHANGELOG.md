@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Agents match generated images to the reference you point to, or the design system.
 - Concern goals: each concern says why its pages exist; edit it in the app, and agents read it first.
 - Final: a page the user calls final is committed with that alternative only, and marked.
 - Filter a concern by its labels.

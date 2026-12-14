@@ -91,6 +91,10 @@ A project is a lab folder with its own git, added to CS Labs; how to start one i
 
 Words: a **Concern** is one topic in the sidebar (Onboarding, Watering schedule, Plant profile). A **section** is the user's own group of concerns.
 
+## Generating images
+
+Match the look before generating. Use what the user pointed to. Nothing pointed to: the most fitting files in `reference/`, else `design_system.html`. Give the reference file itself to the image tool when it takes one, rather than only describing it. Say which reference you used. If nothing fits, ask.
+
 ## Concern goals
 
 A goal says why a concern's pages are being made and iterated. Before designing or changing a page, read its concern's entry in `goals.json` and keep the work to it. If a request pulls away from the goal, say so.
