@@ -38,6 +38,10 @@ Then tell your agent:
 ## Try it without an agent
 
 ```bash
+git clone https://github.com/dickysalim/cs_labs.git && cd cs_labs
+```
+
+```bash
 node skills/cs-labs/app/setup.cjs
 ```
 
