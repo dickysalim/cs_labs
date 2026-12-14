@@ -13,6 +13,6 @@ export default defineConfig(({ mode }) => ({
   },
   server: {
     host: '127.0.0.1',
-    proxy: { '/api': lab, '/ref': lab, '/ref-thumb': lab, '/p': lab, '/thumbs': lab, '/_lab': lab },
+    proxy: { '/api': lab, '/ref': lab, '/ref-thumb': lab, '/thumbs': lab },
   },
 }));

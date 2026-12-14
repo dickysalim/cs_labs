@@ -56,7 +56,7 @@ The browser app is a small server on your computer (`server.cjs`). Claude Code u
 ## Safety
 
 - The server listens on 127.0.0.1 only.
-- Pages are HTML written by your agent, and they run code. Open only projects you trust. In the browser app, pages are not sandboxed yet.
+- Pages are HTML written by your agent, and they run code. They are kept apart from the app: the desktop app sandboxes them, and the browser app serves them from a second address, so a page cannot change your files. Still, open only projects you trust: a page can read other pages and use the web.
 - CS Labs sends nothing anywhere. Pages may load libraries or fonts from the web if they ask for them.
 
 ## Work on CS Labs itself

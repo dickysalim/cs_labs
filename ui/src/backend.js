@@ -8,6 +8,7 @@ const IMAGE = /\.(png|jpe?g|gif|webp|avif|svg)$/i;
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', svg: 'image/svg+xml', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', flac: 'audio/flac' };
 
 function server() {
+  let pagesAt = ''; // pages come from their own address, so one cannot reach the app (see server.cjs)
   const id = (p) => encodeURIComponent(p.id);
   const url = (kind, p, file) => `/${kind}/${id(p)}/${encodeURIComponent(file.name)}?v=${Math.round(file.edited || 0)}`;
   const send = (address, method, body) => fetch(address, { method, body, headers: { 'X-CS-Labs': '1' } }).then(async (r) => {
@@ -17,11 +18,16 @@ function server() {
   });
   return {
     load: () => json('/api/projects').then((data) => {
+      pagesAt = data.pagesAt;
       for (const p of data.projects) for (const page of p.pages) page.thumb = `/thumbs/${p.id}/${page.file.replace(/\.html$/, '')}.png?v=${Math.round(page.edited)}`;
       return data;
     }),
     history: (page) => json(`/api/history?project=${page.project.id}&file=${encodeURIComponent(page.path)}`),
-    frame: (frame, page, hash) => { frame.src = `/p/${page.project.id}/${hash ? `@${hash}/` : ''}${page.path}?bare`; },
+    frame: (frame, page, hash) => {
+      // its own origin is kept (modules, fetch, storage), and it may not take over the app's window
+      frame.sandbox = 'allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads';
+      frame.src = `${pagesAt}/p/${page.project.id}/${hash ? `@${hash}/` : ''}${page.path}?bare`;
+    },
     change: (p, what, value) => send(`/api/${what}/${id(p)}`, 'POST', JSON.stringify(value)),
     addProject: (path) => send('/api/add-project', 'POST', JSON.stringify({ path })),
     upload: (p, file, name) => send(`/api/file/${id(p)}/${encodeURIComponent(name)}`, 'PUT', file).then((a) => a.name),

@@ -2,6 +2,9 @@
 // own git (guide/format.md), and everything about it stays inside it. This file holds no data of anyone's.
 //   node server.cjs [--port 4005]      then open the address it prints
 // History comes from git. Listens on this machine only.
+// It answers on two addresses. The app and everything that can change a file are on one; pages are served from
+// the other. A page is code an agent wrote, and from a different address the browser stops it reading the app's
+// answers or sending it changes.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -196,11 +199,11 @@ function at(p, hash, rel) {
   return then ? git(p.root, 'show', `${hash}:${then}`) : null;
 }
 
-// The way back to the hub, added as a page is served so no page file carries it.
-const BACK = `<a id="lab-hub" href="/" style="position:fixed;top:10px;right:10px;z-index:2147483000;padding:8px 14px;border-radius:10px;background:#1b2033;color:#fff;font:600 13px system-ui,sans-serif;text-decoration:none">CS Labs</a><script>if (self !== top) document.getElementById('lab-hub').remove();</script>`;
-const withBack = (html) => {
+// The way back to the app, added as a page is served so no page file carries it.
+const back = (app) => `<a id="lab-hub" href="${app}/" style="position:fixed;top:10px;right:10px;z-index:2147483000;padding:8px 14px;border-radius:10px;background:#1b2033;color:#fff;font:600 13px system-ui,sans-serif;text-decoration:none">CS Labs</a><script>if (self !== top) document.getElementById('lab-hub').remove();</script>`;
+const withBack = (html, app) => {
   const end = html.lastIndexOf('</body>');
-  return end < 0 ? html + BACK : html.slice(0, end) + BACK + html.slice(end);
+  return end < 0 ? html + back(app) : html.slice(0, end) + back(app) + html.slice(end);
 };
 // the gestures that move and zoom a page, added as it is shown (see canvas.js)
 const canvas = () => `<script>${fs.readFileSync(path.join(ROOT, 'frame/canvas.js'), 'utf8')}</script>`;
@@ -334,8 +337,8 @@ function writeHub(req, res) {
   return sendJson(res, { error: 'not found' }, 404);
 }
 
-// Answers a GET. The caller checks the Host header first.
-function serveHub(req, res) {
+// Answers a GET on the app's address. The caller checks the Host header first.
+function serveHub(req, res, pagesAt) {
   const missing = () => sendJson(res, { error: 'not found' }, 404);
   let url;
   try {
@@ -345,7 +348,7 @@ function serveHub(req, res) {
   }
   const query = new URL(req.url, 'http://x').searchParams;
   if (url === '/api/projects') {
-    return sendJson(res, { title: 'CS Labs', projects: projects().map((p) => describe(p)) });
+    return sendJson(res, { title: 'CS Labs', pagesAt, projects: projects().map((p) => describe(p)) });
   }
   if (url === '/api/history') {
     const p = project(query.get('project'));
@@ -356,8 +359,6 @@ function serveHub(req, res) {
   if (url === '/') return sendFile(res, path.join(__dirname, 'dist', 'index.html'), () => send(res, 503, 'text/plain; charset=utf-8', 'The app is not built. In ui/: npm install && npm run build'));
   const asset = url.match(/^\/_hub\/([\w-]+(\.[\w-]+)*\.(js|css|woff2))$/);
   if (asset) return sendFile(res, path.join(__dirname, 'dist', '_hub', asset[1]), missing);
-  const frame = url.match(/^\/_lab\/(lab\.(css|js))$/); // page frame shared by every project, see guide/pages.md
-  if (frame) return sendFile(res, path.join(ROOT, 'frame', frame[1]), missing);
   const thumb = url.match(/^\/thumbs\/([\w-]+)\/([\w-]+(\.[\w-]+)*\.png)$/);
   if (thumb) {
     const owner = project(thumb[1]);
@@ -372,6 +373,20 @@ function serveHub(req, res) {
     if (!file || !fs.existsSync(file) || !fs.lstatSync(file).isFile()) return missing();
     return ref[1] === 'ref' ? sendRef(req, res, file, ref[3]) : sendRefThumb(res, owner, ref[3], missing);
   }
+  return missing();
+}
+// Answers a GET on the pages' address: the pages, what they load, and nothing else.
+function servePages(req, res, appAt) {
+  const missing = () => sendJson(res, { error: 'not found' }, 404);
+  let url;
+  try {
+    url = decodeURIComponent(req.url.split('?')[0]);
+  } catch {
+    return missing();
+  }
+  const query = new URL(req.url, 'http://x').searchParams;
+  const frame = url.match(/^\/_lab\/(lab\.(css|js))$/); // page frame shared by every project, see guide/pages.md
+  if (frame) return sendFile(res, path.join(ROOT, 'frame', frame[1]), missing);
   // /p/<project>/<file>, or /p/<project>/@<commit>/<file> for a file as it was then
   const scoped = url.match(/^\/p\/([\w-]+)\/(.+)$/);
   const p = scoped && project(scoped[1]);
@@ -386,23 +401,37 @@ function serveHub(req, res) {
   if (!content) return missing();
   const name = path.posix.basename(rel);
   // ?bare leaves the page as it is, for the viewer and the thumbnails
-  send(res, 200, typeOf(name), !isPage(name) ? content : query.has('bare') ? withCanvas(content.toString()) : withBack(content.toString()));
+  send(res, 200, typeOf(name), !isPage(name) ? content : query.has('bare') ? withCanvas(content.toString()) : withBack(content.toString(), appAt));
 }
-module.exports = { history, at, serveHub, writeHub, ROOT, projects, pages, notes, sidebar, reference, find, files, isPage, okName, refDir, free, change, describe, addProject, problems, project, thumbs };
+module.exports = { history, at, serveHub, servePages, writeHub, ROOT, projects, pages, notes, sidebar, reference, find, files, isPage, okName, refDir, free, change, describe, addProject, problems, project, thumbs };
 
 if (require.main === module) {
   const asked = Number(process.argv[process.argv.indexOf('--port') + 1]);
   const given = process.argv.includes('--port') && asked > 0;
-  let port = given ? asked : 4005;
-  const server = http.createServer((req, res) => {
-    // only this machine, and not another site reaching in through a rebound name
-    if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host)) return send(res, 403, 'text/plain', 'forbidden');
-    (req.method === 'GET' ? serveHub : writeHub)(req, res);
+  const first = given ? asked : 4005;
+  // only this machine, and not another site reaching in through a rebound name
+  const known = (req, port) => [`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host);
+  const named = (req, port) => `http://${req.headers.host.split(':')[0]}:${port}`;
+  // the port asked for, or the next free one when nobody asked
+  const listen = (server, port, fixed) => new Promise((done, fail) => {
+    const taken = (error) => (error.code === 'EADDRINUSE' && !fixed && port < first + 20 ? server.listen(++port, '127.0.0.1') : fail(error));
+    server.on('error', taken);
+    server.once('listening', () => done(port));
+    server.listen(port, '127.0.0.1');
   });
-  server.on('error', (error) => {
-    if (error.code !== 'EADDRINUSE' || given || port >= 4025) throw error;
-    server.listen(++port, '127.0.0.1');
+  let appPort, pagePort;
+  const app = http.createServer((req, res) => {
+    if (!known(req, appPort)) return send(res, 403, 'text/plain', 'forbidden');
+    res.setHeader('Content-Security-Policy', "frame-ancestors 'self'"); // no page can put the app inside itself
+    return req.method === 'GET' ? serveHub(req, res, named(req, pagePort)) : writeHub(req, res);
   });
-  server.once('listening', () => console.log(`CS Labs on http://127.0.0.1:${port}`));
-  server.listen(port, '127.0.0.1');
+  const shown = http.createServer((req, res) => {
+    if (!known(req, pagePort) || req.method !== 'GET') return send(res, 403, 'text/plain', 'forbidden');
+    return servePages(req, res, named(req, appPort));
+  });
+  (async () => {
+    appPort = await listen(app, first, given);
+    pagePort = await listen(shown, appPort + 1, false);
+    console.log(`CS Labs on http://127.0.0.1:${appPort}`);
+  })().catch((error) => { console.error(`CS Labs could not start: ${error.message}`); process.exit(1); });
 }

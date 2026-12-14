@@ -108,7 +108,7 @@ A folder is added in one of two ways: the user presses **Add project**, or the a
 
 - Checks it when added and on each refresh. A missing folder, bad `project.json` or repeated `id` shows as an error on that project's card. Other projects still open.
 - Reads nothing outside the folder. Links that lead out of it are not followed.
-- Runs pages in a frame; the desktop app sandboxes it.
+- Keeps pages apart from the app: sandboxed in the desktop app, served from a second address in the browser.
 - Writes the user's sections, reference files and generated assets, and its own thumbnails in `.cs-labs/`. It does not commit them. An agent includes such changes in a commit only if the user asks, and never edits `sidebar.json`.
 - Takes history from the project's own repository. CS Labs never pushes.
 
