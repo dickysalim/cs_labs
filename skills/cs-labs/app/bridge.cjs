@@ -1,0 +1,158 @@
+// How the installed desktop app reads and changes the labs, with no server: it runs this with one request as
+// JSON on stdin. The answer is written to a file only this user can read, and the file's path is printed, so a
+// large answer is never cut. Nothing from a request reaches a shell.
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const crypto = require('crypto');
+const { execFileSync } = require('child_process');
+const hub = require('./server.cjs');
+
+// answers hold page text, so they go to the system's temporary folder, closed to other users
+const ANSWERS = path.join(os.tmpdir(), `cs-labs-${process.getuid ? process.getuid() : 'user'}`);
+const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml', woff2: 'font/woff2', wav: 'audio/wav', mp3: 'audio/mpeg', glb: 'model/gltf-binary', json: 'application/json' };
+const posix = path.posix;
+const extOf = (name) => path.extname(name).slice(1).toLowerCase();
+const project = (id) => {
+  const p = hub.project(id);
+  if (!p) throw new Error('no such project');
+  return p;
+};
+const idOf = (file) => file.replace(/\.html$/, '');
+
+// a small JPEG of a picture, as a data URL, made once per change of the picture
+function small(p, png, width = 640) {
+  const { mtimeMs } = fs.statSync(png);
+  const made = path.join(p.root, '.cs-labs', 'cache', `${crypto.createHash('sha1').update(`${png} ${mtimeMs} ${width}`).digest('hex')}.jpg`);
+  if (!fs.existsSync(made)) {
+    fs.mkdirSync(path.dirname(made), { recursive: true });
+    execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '70', '--resampleWidth', String(width), png, '--out', made], { stdio: 'ignore' });
+  }
+  return `data:image/jpeg;base64,${fs.readFileSync(made).toString('base64')}`;
+}
+const thumbFile = (p, page) => path.join(hub.thumbs(p), `${idOf(page.file)}.png`);
+const hidden = (p, page) => (p.private || []).includes(page.file);
+
+// ---------- a page as one document: its local scripts, styles and pictures are written into it ----------
+function bundle(p, rel, hash) {
+  const source = (name) => (hash ? hub.at(p, hash, name) : fs.readFileSync(path.join(p.root, name)));
+  let html = source(rel)?.toString();
+  if (html === undefined) throw new Error('no such version');
+  const dir = posix.dirname(rel);
+  // the same rule as the server: the path from the page's folder
+  const locate = (ref) => {
+    const clean = ref.split(/[?#]/)[0];
+    if (/^(https?:|data:|\/\/)/.test(clean) || !clean) return null;
+    const lab = clean.match(/^\/_lab\/(lab\.(?:js|css))$/);
+    if (lab) return path.join(hub.ROOT, 'frame', lab[1]);
+    const near = posix.join(dir, clean);
+    return !near.startsWith('..') && hub.find(p, near) ? path.join(p.root, near) : null;
+  };
+  let version = '';
+  for (const folder of ['.', ...p.folders]) {
+    const three = path.join(p.root, folder, 'node_modules/three/package.json');
+    if (fs.existsSync(three)) version = JSON.parse(fs.readFileSync(three, 'utf8')).version;
+  }
+  const safeScript = (code) => code.replace(/<\/script/gi, '<\\/script');
+  const dataUrl = (file) => `data:${MIME[extOf(file)]};base64,${fs.readFileSync(file).toString('base64')}`;
+  const assets = (text) => text.replace(/(["'`(])((?:\.{0,2}\/)?(?:[\w@.-]+\/)*[\w-]+(?:\.[\w-]+)*\.(?:png|jpe?g|svg|woff2|wav|mp3|glb))(?=["'`)])/g, (m, quote, ref) => {
+    const file = locate(ref);
+    return file ? quote + dataUrl(file) : m;
+  });
+  html = assets(html.replace(/(?:\.{1,2}\/)*(?:shared\/)?node_modules\/three\//g, `https://cdn.jsdelivr.net/npm/three@${version}/`));
+  html = html.replace(/<script\b([^>]*?)\ssrc="([^"]+)"([^>]*)><\/script>/g, (m, before, ref, after) => {
+    const file = locate(ref);
+    return file ? `<script${before}${after}>${safeScript(assets(fs.readFileSync(file, 'utf8')))}</script>` : m;
+  });
+  html = html.replace(/<link\b[^>]*\shref="([^"]+\.css[^"]*)"[^>]*>/g, (m, ref) => {
+    const file = locate(ref);
+    return file ? `<style>${assets(fs.readFileSync(file, 'utf8'))}</style>` : m;
+  });
+  // The page runs in a sandbox with no storage of its own, and its links to other lab pages ask the app to open them.
+  const shim = `<script>for (const k of ['localStorage', 'sessionStorage']) { try { window[k].length; } catch { const m = new Map(); Object.defineProperty(window, k, { value: { getItem: (n) => (m.has(n) ? m.get(n) : null), setItem: (n, v) => m.set(n, String(v)), removeItem: (n) => m.delete(n), clear: () => m.clear() } }); } }
+addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href'); if (h.startsWith('#') || /^[a-z]+:/i.test(h) || !/\\.html([?#]|$)/.test(h)) return; e.preventDefault(); parent.postMessage({ csLabsOpen: h.split(/[?#]/)[0].split('/').pop() }, '*'); });</script>`;
+  const added = shim + `<script>${safeScript(fs.readFileSync(path.join(hub.ROOT, 'frame', 'canvas.js'), 'utf8'))}</script>`;
+  return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + added) : added + html;
+}
+
+const ops = {
+  projects: () => ({
+    title: 'CS Labs',
+    projects: hub.projects().map((p) => hub.describe(p, (page) => (!hidden(p, page) && fs.existsSync(thumbFile(p, page)) ? { ...page, thumb: small(p, thumbFile(p, page)) } : page))),
+  }),
+  add: ({ path: folder }) => hub.addProject(folder),
+  history: ({ project: id, file }) => (hub.isPage(posix.basename(String(file))) ? hub.history(project(id), file) : { branch: '', tip: '', commits: [] }),
+  page: ({ project: id, path: rel, hash }) => {
+    const p = project(id);
+    if (!hub.pages(p).some((page) => page.path === rel) || (hash && !/^[0-9a-f]{7,40}$/.test(hash))) throw new Error('no such page');
+    return { html: bundle(p, rel, hash) };
+  },
+  change: ({ project: id, what, value }) => hub.change(project(id), what, value),
+  // the app has written the bytes to reference/.upload-…; give the file its name
+  adopt: ({ project: id, part, name }) => {
+    const dir = hub.refDir(project(id));
+    if (!/^\.upload-[\w-]+$/.test(part) || !hub.okName(name)) throw new Error('that name cannot be used');
+    const saved = hub.free(dir, name);
+    fs.renameSync(path.join(dir, part), path.join(dir, saved));
+    return { name: saved };
+  },
+  // pictures of reference files, from macOS Quick Look
+  refThumbs: ({ project: id }) => {
+    const p = project(id);
+    const out = {};
+    for (const { name, edited } of hub.reference(p).files) {
+      if (/\.(md|txt|csv|json|js|ts|css|html|mp3|wav|m4a|aac|ogg|flac)$/i.test(name)) continue;
+      const dir = path.join(hub.thumbs(p), '_ref', 'reference', String(Math.round(edited)));
+      const made = path.join(dir, `${name}.png`);
+      try {
+        if (!fs.existsSync(made)) {
+          fs.mkdirSync(dir, { recursive: true });
+          execFileSync('qlmanage', ['-t', '-s', '480', '-o', dir, path.join(hub.refDir(p), name)], { stdio: 'ignore', timeout: 15000 });
+        }
+        if (fs.existsSync(made)) out[name] = small(p, made, 420);
+      } catch { /* no picture: the tile shows the kind of file */ }
+    }
+    return out;
+  },
+  // pictures of pages that have none, or have changed since
+  shots: ({ project: id, limit = 6 }) => {
+    const p = project(id);
+    const out = {};
+    if (!fs.existsSync(CHROME)) return out;
+    const stale = hub.pages(p).filter((page) => !hidden(p, page) && !(fs.existsSync(thumbFile(p, page)) && fs.statSync(thumbFile(p, page)).mtimeMs >= page.edited)).slice(0, limit);
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-labs-'));
+    for (const page of stale) {
+      const png = thumbFile(p, page);
+      try {
+        const file = path.join(work, page.file);
+        fs.writeFileSync(file, bundle(p, page.path));
+        fs.mkdirSync(path.dirname(png), { recursive: true });
+        execFileSync(CHROME, ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--user-data-dir=${path.join(work, 'profile')}`, '--window-size=1280,800', '--virtual-time-budget=5000', `--screenshot=${png}`, `file://${file}`], { stdio: 'ignore', timeout: 40000 });
+      } catch { /* Chrome can write the picture and still not exit in time */ }
+      if (fs.existsSync(png)) out[idOf(page.file)] = small(p, png);
+    }
+    fs.rmSync(work, { recursive: true, force: true });
+    return out;
+  },
+};
+
+let input = '';
+process.stdin.on('data', (d) => { input += d; });
+process.stdin.on('end', () => {
+  let answer;
+  try {
+    const request = JSON.parse(input);
+    if (!Object.hasOwn(ops, request.op)) throw new Error('unknown request');
+    answer = ops[request.op](request);
+  } catch (error) {
+    answer = { error: error.message };
+  }
+  fs.mkdirSync(ANSWERS, { recursive: true, mode: 0o700 });
+  fs.chmodSync(ANSWERS, 0o700);
+  // answers nobody collected
+  for (const f of fs.readdirSync(ANSWERS)) if (f.startsWith('answer-') && Date.now() - fs.statSync(path.join(ANSWERS, f)).mtimeMs > 600000) fs.rmSync(path.join(ANSWERS, f), { force: true });
+  const file = path.join(ANSWERS, `answer-${crypto.randomUUID()}.json`);
+  fs.writeFileSync(file, JSON.stringify(answer), { mode: 0o600 });
+  process.stdout.write(file);
+});

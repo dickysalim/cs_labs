@@ -1,0 +1,7 @@
+{
+  "name": "cs-labs",
+  "version": "0.1.0",
+  "description": "Iterate on designs with your agent, and see every round in CS Labs.",
+  "license": "MIT",
+  "repository": "https://github.com/dickysalim/cs_labs"
+}

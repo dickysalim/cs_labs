@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="CS Labs">
+  <rect width="64" height="64" rx="16" fill="#3a46d6"/>
+  <!-- a flask: the lab -->
+  <path fill="#fff" d="M25 12h14a2.5 2.5 0 0 1 0 5h-1v9.6l11.6 19.2c2.3 3.8-.4 8.2-4.6 8.2H19c-4.2 0-6.9-4.4-4.6-8.2L26 26.600V17h-1a2.5 2.5 0 0 1 0-5z"/>
+  <!-- what is brewing: two pages side by side, one picked -->
+  <rect x="20" y="39" width="11" height="10" rx="2.5" fill="#b9bef3"/>
+  <rect x="33" y="39" width="11" height="10" rx="2.5" fill="#ffb648"/>
+  <circle cx="34" cy="31" r="2.5" fill="#ffb648"/>
+</svg>

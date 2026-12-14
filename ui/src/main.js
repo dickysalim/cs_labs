@@ -1,0 +1,751 @@
+import './style.css';
+import { lanes, draw } from './graph.js';
+import { arrange, concerns } from './sidebar.js';
+import { referenceWindow, leaveReference } from './reference.js';
+import { backend } from './backend.js';
+
+// Nothing project-specific lives here: every project folder tells the hub its own pages, concerns and notes.
+const $ = (id) => document.getElementById(id);
+const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const slug = (name) => name.toLowerCase().replace(/\W+/g, '-');
+const day = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const SORTS = { new: (a, b) => b.created - a.created, edited: (a, b) => b.edited - a.edited, old: (a, b) => a.created - b.created };
+// the three lists every project has, above its concerns
+const BOARDS = [
+  ['parked', 'Parked Tasks', 'Nothing parked. Say “Park it” to keep something for later.'],
+  ['principles', 'Principles', 'No principles saved yet.'],
+  ['reference', 'Reference', 'Nothing here yet. Drop files on this window.'],
+  ['generated_assets', 'Generated assets', 'Nothing here yet. Drop files on this window.'],
+];
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const root = document.documentElement;
+// storage can be refused inside a sandboxed frame
+const store = {
+  getItem: (key) => { try { return window.localStorage.getItem(key); } catch { return null; } },
+  setItem: (key, value) => { try { window.localStorage.setItem(key, value); } catch { /* not kept */ } },
+};
+let source = null; // see backend.js
+
+const icon = (d) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  search: icon('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+  back: icon('<path d="M19 12H5M12 19l-7-7 7-7"/>'),
+  prev: icon('<path d="m15 18-6-6 6-6"/>'),
+  next: icon('<path d="m9 18 6-6-6-6"/>'),
+  history: icon('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>'),
+  grid: icon('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'),
+  rows: icon('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
+  sun: icon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+  parked: icon('<path d="M6 4h12v17l-6-4-6 4z"/>'),
+  principles: icon('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>'),
+  reference: icon('<path d="M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h14"/>'),
+  generated_assets: icon('<path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 16l5-5 4 4 3-3 6 6"/>'),
+  design: icon('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/>'),
+  moon: icon('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
+};
+document.querySelectorAll('[data-icon]').forEach((n) => { n.innerHTML = ICONS[n.dataset.icon]; });
+
+// Runs a screen change as a view transition where the browser has them; otherwise just does it.
+function transition(kind, update) {
+  if (!document.startViewTransition || calm.matches || document.hidden) { update(); return Promise.resolve(); }
+  root.dataset.vt = kind;
+  const t = document.startViewTransition(update);
+  t.ready.catch(() => {});
+  return t.finished.catch(() => {}).finally(() => { delete root.dataset.vt; });
+}
+
+const themed = () => document.querySelectorAll('.theme').forEach((b) => {
+  const dark = root.dataset.theme === 'dark';
+  b.innerHTML = dark ? ICONS.sun : ICONS.moon;
+  b.title = b.ariaLabel = dark ? 'Switch to light mode' : 'Switch to dark mode';
+});
+document.querySelectorAll('.theme').forEach((b) => { b.onclick = () => {
+  const box = b.getBoundingClientRect();
+  root.style.setProperty('--x', `${box.left + box.width / 2}px`);
+  root.style.setProperty('--y', `${box.top + box.height / 2}px`);
+  const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  store.setItem('hub-theme', next);
+  transition('theme', () => { root.dataset.theme = next; themed(); });
+}; });
+themed();
+
+// a button in the top bar of the grid
+const barButton = (label, onclick) => { const b = el('button', { type: 'button', className: 'btn', textContent: label, onclick }); document.querySelector('main .theme').before(b); return b; };
+
+const pad = (n) => String(n).padStart(2, '0'); // a concern's number as the file names write it
+
+// the user types or pastes the folder's path: a page cannot be told it by a folder picker
+function addProject() {
+  const input = el('input', { type: 'text', placeholder: '/Users/you/Documents/project/my_lab', ariaLabel: 'Folder path', required: true });
+  const said = el('p', { role: 'alert' });
+  const close = el('button', { type: 'button', className: 'btn', textContent: 'Cancel' });
+  const form = el('form', {}, el('b', { textContent: 'Add project' }), el('p', { textContent: 'Full path of the folder that holds project.json.' }), input, said, el('div', {}, close, el('button', { type: 'submit', className: 'btn', textContent: 'Add' })));
+  const box = el('dialog', { className: 'add' }, form);
+  close.onclick = () => box.close();
+  box.onclose = () => box.remove();
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    source.addProject(input.value).then(() => location.reload()).catch((error) => { said.textContent = `Not added: ${error.message}.`; });
+  };
+  document.body.append(box);
+  box.showModal();
+}
+
+// the installed app's icon on the Dock: the logo, drawn to a PNG
+function dockIcon(desktop) {
+  const logo = new Image();
+  logo.onload = () => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
+    canvas.getContext('2d').drawImage(logo, 0, 0, 256, 256);
+    desktop?.app?.dock?.setIcon(canvas.toDataURL('image/png')).catch(() => {});
+  };
+  logo.src = document.querySelector('link[rel=icon]').href.replace("viewBox", "width='256' height='256' viewBox");
+}
+
+// the app window without access to files shows what to do, and nothing else
+function blocked({ desktop, state }) {
+  const act = async () => {
+    if (state) {
+      const asked = state === 'denied' ? desktop.permissions.manage() : desktop.permissions.request(['full-access']);
+      await asked.catch(() => {});
+      if ((await desktop.permissions.state('full-access')) === 'granted') location.reload();
+    } else await desktop.install.request();
+  };
+  $('empty').hidden = false;
+  $('empty').textContent = state ? 'CS Labs reads your projects from this computer. Allow it to use your files.'
+    : desktop?.install ? 'Install CS Labs as an app, then open it from your apps.' : 'Open this page in the Claude desktop app and install it.';
+  if (state || desktop?.install) barButton(state ? 'Use my files' : 'Install app', act);
+  // not asked yet for this version: bring the question up without a hunt for the button
+  if (state === 'prompt' && !document.hidden) act();
+}
+
+async function start() {
+  const found = await backend();
+  if (found.desktop) dockIcon(found.desktop);
+  if (!found.use) { blocked(found); return null; }
+  source = found.use;
+  const data = await source.load();
+  barButton('Add project', addProject).classList.add('adds');
+  if (source.app) {
+    barButton('Refresh', () => location.reload());
+    source.watch(data.projects, () => location.reload()); // the address keeps the open page
+  }
+  return data;
+}
+
+start().then((data) => {
+  if (!data) return;
+  const { title, projects } = data;
+  $('title').textContent = title || 'CS Labs';
+  const all = [];
+  for (const project of projects) {
+    for (const p of project.pages) {
+      p.project = project;
+      p.id = p.file.replace(/\.html$/, '');
+      [p.name, p.line] = [p.title, p.meta.summary || ''];
+      p.round = p.number || (p.id.match(/^\d+(-\d+)?/) || [''])[0]; // "13-2": concern 13, second file
+      p.hash = `#/${project.id}/view/${p.id}`;
+      p.concern = p.meta.concern || 'Other';
+      all.push(p);
+    }
+    // the design system is not a page of any concern: it has its own place above the lists
+    project.design = project.pages.find((p) => p.path === 'design_system.html');
+    project.pages = project.pages.filter((p) => p !== project.design);
+    // a page goes to the concern its metadata names
+    project.concerns = [...new Set(project.pages.map((p) => p.concern))].sort((a, b) => (a === 'Other') - (b === 'Other')).map((name) => {
+      const concern = { name, project, mine: project.pages.filter((p) => p.concern === name), hash: `#/${project.id}/${slug(name)}` };
+      concern.latest = [...concern.mine].sort(SORTS.new)[0];
+      concern.number = Math.min(...concern.mine.map((p) => p.major).filter(Number.isFinite));
+      concern.mine.forEach((p) => { p.section = concern; });
+      return concern;
+    });
+    project.boards = BOARDS.map(([key, name, none]) => ({ project, name, board: key, none, hash: `#/${project.id}/_${key}` }));
+    project.home = project.concerns[0] || project.boards[0];
+    if (project.design) project.design.section = { project, name: 'Design System', hash: project.home.hash, mine: [project.design] };
+    project.sidebar = arrange(project.sidebar || {}, project.concerns.map((c) => c.name));
+    // `key` is the name the pages carry; `name` is what the user calls it
+    for (const c of project.concerns) { c.key = c.name; c.name = project.sidebar.names[c.key] || c.key; }
+  }
+  const places = projects.flatMap((p) => [...p.concerns, ...p.boards]);
+
+  let sort = SORTS[store.getItem('hub-sort')] ? store.getItem('hub-sort') : 'new';
+  // null is the project picker
+  let current = null;
+  let folder = ''; // the open folder of the Reference window
+  let view = store.getItem('hub-view') === 'list' ? 'list' : 'grid';
+  let viewing = null;
+  let scroll = 0;
+  const query = () => $('search').value.trim().toLowerCase();
+
+  // sidebar: the open project's three lists, then its concerns, with one marker that slides to the open one
+  const marker = el('i', { className: 'marker' });
+  const links = new Map();
+  let drawn = null; // the project the sidebar shows
+  const goTo = (place) => () => { $('search').value = ''; scroll = 0; folder = ''; if (location.hash === place.hash) show('section'); };
+  function side(project) {
+    if (project === drawn) return;
+    drawn = project;
+    links.clear();
+    const boards = project.boards.map((b) => {
+      const link = el('a', { href: b.hash, onclick: goTo(b) }, el('span', { innerHTML: ICONS[b.board] }), el('span', { textContent: b.name }), el('small', {}));
+      links.set(b, link);
+      return link;
+    });
+    if (project.design) boards.unshift(el('a', { href: project.design.hash, onclick: () => { project.design.section.hash = location.hash || project.home.hash; } }, el('span', { innerHTML: ICONS.design }), el('span', { textContent: 'Design System' }), el('small', {})));
+    const box = el('div', { className: 'concerns' });
+    const found = (key) => project.concerns.find((c) => c.key === key);
+    const link = (key) => {
+      const c = found(key);
+      const a = el('a', { href: c.hash, onclick: goTo(c) }, el('em', { className: 'num', textContent: Number.isFinite(c.number) ? pad(c.number) : '' }), el('span', { textContent: c.name }), el('small', { textContent: c.mine.length }));
+      links.set(c, a);
+      return a;
+    };
+    box.addEventListener('rendered', () => { mark(); slide(); });
+    $('nav').replaceChildren(marker, el('a', { className: 'switch', href: '#/' }, el('span', { innerHTML: ICONS.back }), el('b', { textContent: project.name })), el('div', { className: 'boards' }, ...boards), box);
+    concerns({
+      box,
+      layout: project.sidebar,
+      link,
+      shown: (key) => found(key).name,
+      rename: (key, to) => {
+        const names = project.sidebar.names;
+        if (to && to !== key) names[key] = to; else delete names[key];
+        found(key).name = to || key;
+        show();
+      },
+      edit: true,
+      changed: () => source.change(project, 'sidebar', project.sidebar).catch((error) => { $('note').textContent = `The sidebar was not saved: ${error.message}.`; $('note').hidden = false; }),
+    });
+  }
+  const counted = (b) => (b.board === 'reference' || b.board === 'generated_assets' ? b.project[b.board].files.length + b.project[b.board].links.length : (b.project[b.board] || []).length);
+  function mark() {
+    for (const [place, link] of links) {
+      link.toggleAttribute('aria-current', !query() && place === current);
+      if (place.board) link.querySelector('small').textContent = counted(place) || '';
+    }
+  }
+  // the marker follows the open link while a section is still moving
+  function slide() {
+    const link = !query() && links.get(current);
+    const shown = link && link.offsetParent;
+    marker.style.opacity = shown ? 1 : 0;
+    if (!shown) return;
+    const nav = $('nav').getBoundingClientRect();
+    const box = link.getBoundingClientRect();
+    marker.style.height = `${box.height}px`;
+    marker.style.width = `${box.width}px`;
+    marker.style.transform = `translate(${box.left - nav.left + $('nav').scrollLeft}px, ${box.top - nav.top + $('nav').scrollTop}px)`;
+  }
+  new ResizeObserver(slide).observe($('nav'));
+
+  // the picker: one card per project folder
+  function chooser(project, i) {
+    const latest = [...project.pages].sort(SORTS.edited).find((p) => p.thumb);
+    const img = latest ? el('img', { src: latest.thumb, alt: '', draggable: false }) : el('span', { className: 'blank', textContent: 'No preview' });
+    if (latest) img.onerror = () => img.replaceWith(el('span', { className: 'blank', textContent: 'No preview' }));
+    const parked = project.parked.length;
+    const surface = el('div', { className: 'surface' }, el('div', { className: 'thumb' }, img), el('div', { className: 'text' }, el('b', { textContent: project.name }), el('p', { textContent: `${project.pages.length} pages · ${project.concerns.length} concerns${parked ? ` · ${parked} parked` : ''}` })));
+    // a folder that cannot be opened says why instead of opening
+    if (project.error) surface.querySelector('.text').replaceChildren(el('b', { textContent: project.name }), el('p', { textContent: `Cannot be opened: ${project.error}.` }), el('p', { textContent: project.root }));
+    const link = project.error ? el('div', { className: 'card entry' }, surface) : el('a', { className: 'card', href: project.home.hash }, surface);
+    link.style.setProperty('--i', Math.min(i, 9));
+    return link;
+  }
+
+  function card(p, i) {
+    const img = el('img', { src: p.thumb || 'data:,', alt: '', loading: 'lazy', draggable: false });
+    img.onerror = () => img.replaceWith(el('span', { className: 'blank', textContent: 'No preview' }));
+    const meta = el('div', { className: 'meta' });
+    if (query()) meta.append(el('span', { className: 'tag', textContent: p.section.name }));
+    if (p.round) meta.append(el('span', { className: 'tag', textContent: p.round, title: p.file }));
+    if (p.meta.status) meta.append(el('span', { className: `tag ${p.meta.status}`, textContent: p.meta.status, title: p.meta.decision || '' }));
+    if (p === p.section.latest) meta.append(el('span', { className: 'tag new', textContent: 'Latest' }));
+    meta.append(el('time', { textContent: day(sort === 'edited' ? p.edited : p.created) }));
+    const surface = el('div', { className: 'surface' }, el('div', { className: 'thumb' }, img), el('div', { className: 'text' }, el('b', { textContent: p.name }), el('p', { textContent: p.line }), meta));
+    const link = el('a', { className: 'card', href: p.hash }, surface);
+    link.dataset.id = p.hash;
+    link.style.setProperty('--i', Math.min(i, 9));
+    return link;
+  }
+
+  // one parked task or principle
+  function entry(item, i) {
+    const meta = el('div', { className: 'meta' });
+    if (item.date) meta.append(el('time', { textContent: day(Date.parse(item.date)) }));
+    const box = el('div', { className: 'card entry' }, el('div', { className: 'surface' }, el('div', { className: 'text' }, el('b', { textContent: item.title }), el('p', { textContent: item.note }), meta)));
+    box.style.setProperty('--i', Math.min(i, 9));
+    return box;
+  }
+
+  // slides a segmented control's thumb under the chosen button
+  function seg(id, value) {
+    const buttons = [...$(id).querySelectorAll('button')];
+    buttons.forEach((b) => { b.ariaPressed = b.dataset[id] === value; });
+    const on = buttons.find((b) => b.dataset[id] === value);
+    const thumb = $(id).querySelector('i');
+    thumb.style.width = `${on.offsetWidth}px`;
+    thumb.style.transform = `translateX(${on.offsetLeft}px)`;
+  }
+
+  // enter: 'section' plays the cards in, anything else just swaps them
+  function show(enter) {
+    const q = current ? query() : '';
+    const board = !q && current?.board;
+    const main = document.querySelector('main');
+    document.body.classList.toggle('picker', !current);
+    const files = board === 'reference' || board === 'generated_assets';
+    main.classList.toggle('board', !!board && !files);
+    main.classList.toggle('reference', files);
+    leaveReference(main);
+    $('refbar').hidden = true;
+    $('note').hidden = true;
+    $('list').classList.toggle('enter', enter === 'section');
+    $('list').classList.toggle('rows', view === 'list' && !!current && !board);
+    let shown;
+    let noun = ['page', 'pages'];
+    let none = 'No pages yet. Add an HTML file to the project folder and refresh.';
+    if (!current) {
+      shown = projects;
+      noun = ['project', 'projects'];
+      none = 'No project folders yet.';
+      $('name').textContent = title || 'CS Labs';
+      $('list').replaceChildren(...shown.map(chooser));
+    } else if (board) {
+      side(current.project);
+      $('name').textContent = current.name;
+      noun = ['item', 'items'];
+      none = current.none;
+      if (board === 'reference' || board === 'generated_assets') {
+        // the second pile is the same window, on the project seen with the other folder
+        const project = board === 'reference' ? current.project : { ...current.project, id: `${current.project.id}~${board}`, shelf: board, reference: current.project.generated_assets };
+        const n = referenceWindow({
+          list: $('list'), bar: $('refbar'), note: $('note'), project, folder,
+          source,
+          pageOf: (id) => project.pages.find((p) => p.id === id),
+          go: (to) => { folder = to; show('section'); },
+          redraw: () => show(),
+        });
+        shown = { length: n };
+      } else {
+        shown = current.project[board];
+        $('list').replaceChildren(...shown.map(entry));
+      }
+    } else {
+      side(current.project);
+      shown = (q ? current.project.pages.filter((p) => `${p.round} ${p.name} ${p.line} ${p.file} ${Object.values(p.meta).join(' ')}`.toLowerCase().includes(q)) : [...current.mine]).sort(SORTS[sort]);
+      $('name').textContent = q ? 'Search results' : Number.isFinite(current.number) ? `${pad(current.number)} · ${current.name}` : current.name;
+      if (q) none = `Nothing matches “${q}”. Try a screen name or a round number.`;
+      $('list').replaceChildren(...shown.map(card));
+    }
+    $('count').textContent = `${shown.length} ${noun[shown.length === 1 ? 0 : 1]}`;
+    $('empty').textContent = none;
+    $('empty').hidden = shown.length > 0;
+    mark();
+    slide();
+    if (current && !board) { seg('sort', sort); seg('view', view); }
+  }
+
+  // the viewer: the page runs in a frame under the hub's bar; its picture holds the place until it loads
+  function open(p, hash) {
+    if (comparing) { load(panes()[0], p, hash); return; } // History picks the older side
+    const frame = el('iframe', { title: p.name, allow: 'autoplay; microphone; clipboard-write' });
+    source.frame(frame, p, hash);
+    // the picture is dropped once the page has faded in, so it never shows around a page being refitted
+    frame.onload = () => { frame.classList.add('ready'); setTimeout(() => frame.isConnected && $('stage').style.setProperty('--poster', 'none'), 400); };
+    // a new frame each time: no extra history entries, and sounds stop
+    frame.dataset.fits = p.fits ? '1' : '';
+    $('stage').replaceChildren(frame);
+    sized();
+    arm();
+    $('stage').style.setProperty('--poster', hash || !p.thumb ? 'none' : `url("${p.thumb}")`);
+  }
+  // Zoom magnifies the whole page, text included. Auto grows it on windows larger than the 1440×800 the pages
+  // are drawn for, and still fits the screen. Pages on the lab frame fit themselves, so Auto gives them exactly the
+  // stage. Older pages (and a chosen percentage) get a window at least 800px tall, so they do not shrink their
+  // mockups; the stage scrolls instead.
+  const zoomed = store.getItem('hub-zoom');
+  $('zoom').value = [...$('zoom').options].some((o) => o.value === zoomed) ? zoomed : 'auto';
+  const sized = () => {
+    const stage = $('stage');
+    if (comparing) { panes().forEach(fit); place(); return; }
+    const frame = stage.querySelector('iframe');
+    const choice = $('zoom').value;
+    stage.classList.toggle('full', choice !== 'fit');
+    if (!frame) return;
+    if (choice === 'fit') { frame.style.cssText = ''; place(); return; }
+    const k = choice === 'auto' ? Math.max(1, Math.min(1.6, stage.clientWidth / 1440, stage.clientHeight / 800)) : choice / 100;
+    Object.assign(frame.style, { width: `${stage.clientWidth / k}px`, height: `${Math.max(stage.clientHeight / k, choice === 'auto' && frame.dataset.fits ? 0 : 800)}px`, transform: `scale(${k})` });
+    place();
+  };
+  $('zoom').onchange = () => { store.setItem('hub-zoom', $('zoom').value); $('stage').scrollTop = 0; sized(); };
+  // A panel or toolbar sliding changes the stage on every frame. Refitting the page each time makes it shake,
+  // so it keeps its size (clipped, no scrollbars) and is fitted once the stage stops moving.
+  let settle;
+  new ResizeObserver(() => {
+    $('stage').classList.add('moving');
+    clearTimeout(settle);
+    settle = setTimeout(() => { $('stage').classList.remove('moving'); sized(); }, 160);
+  }).observe($('stage'));
+  // looking around, as on a design canvas: ⌘/Ctrl-scroll or pinch zooms about the pointer, the space bar borrows
+  // the hand. A page runs in its own sandbox, so shared/lab/canvas.js inside it passes these gestures out, and a
+  // sheet laid over it does the dragging. In compare each side has its own view: whichever one the pointer is on.
+  const fresh = () => ({ z: 1, x: 0, y: 0 });
+  let looks = [fresh(), fresh()], pick = 0, synced = false;
+  let tool = false, spaced = false; // the Hand button, and the space bar held down
+  const hand = () => tool || spaced;
+  const surfaces = () => (comparing ? panes().map((x) => x.querySelector('.body')) : [$('stage')]);
+  const chosen = () => (comparing ? pick : 0);
+  const targets = () => (!comparing ? [0] : synced ? [0, 1] : [pick]);
+  const moved = (v) => v.z !== 1 || v.x !== 0 || v.y !== 0;
+  function place() {
+    surfaces().forEach((surface, i) => surface.querySelectorAll('iframe').forEach((f) => Object.assign(f.style, { transformOrigin: '0 0', translate: moved(looks[i]) ? `${looks[i].x}px ${looks[i].y}px` : '', scale: moved(looks[i]) ? String(looks[i].z) : '' })));
+    const now = looks[chosen()];
+    $('stage').classList.toggle('looking', !comparing && (moved(now) || hand()));
+    $('zreset').textContent = `${Math.round(now.z * 100)}%`;
+    $('hand').ariaPressed = hand();
+    $('sync').hidden = !comparing;
+    $('sync').ariaPressed = synced;
+    panes().forEach((x, i) => x.classList.toggle('chosen', synced || i === pick));
+  }
+  const choose = (i) => { if (comparing && i >= 0 && pick !== i) { pick = i; place(); } };
+  // zoom about a point of the surface, so what is under the pointer stays there
+  function zoomBy(factor, px, py) {
+    targets().forEach((i) => {
+      const v = looks[i], box = surfaces()[i];
+      const next = Math.max(0.25, Math.min(4, v.z * factor));
+      const x = px ?? (box?.clientWidth || 0) / 2, y = py ?? (box?.clientHeight || 0) / 2;
+      Object.assign(v, { x: x - (x - v.x) * (next / v.z), y: y - (y - v.y) * (next / v.z), z: next });
+    });
+    place();
+  }
+  const moveBy = (dx, dy) => { targets().forEach((i) => { looks[i].x += dx; looks[i].y += dy; }); place(); };
+  const rest = () => { targets().forEach((i) => Object.assign(looks[i], { z: 1, x: 0, y: 0 })); place(); };
+  // a mouse wheel moves in big steps and a trackpad in small ones: cap one step so neither jumps
+  const magnify = (dy) => Math.exp(-Math.max(-40, Math.min(40, dy)) * 0.01);
+  function wheel(e, i) {
+    e.preventDefault();
+    choose(i);
+    const r = surfaces()[chosen()].getBoundingClientRect();
+    if (e.ctrlKey || e.metaKey) zoomBy(magnify(e.deltaY), e.clientX - r.left, e.clientY - r.top);
+    else moveBy(-e.deltaX, -e.deltaY);
+  }
+  function sheet(i) {
+    const node = el('div', { className: 'grab' });
+    node.onpointerdown = (e) => {
+      if (e.button > 1) return;
+      e.preventDefault();
+      choose(i);
+      node.setPointerCapture(e.pointerId);
+      node.classList.add('held');
+      let lx = e.clientX, ly = e.clientY;
+      node.onpointermove = (m) => { moveBy(m.clientX - lx, m.clientY - ly); lx = m.clientX; ly = m.clientY; };
+      node.onpointerup = node.onpointercancel = () => { node.onpointermove = null; node.classList.remove('held'); };
+    };
+    node.onpointerenter = () => choose(i);
+    node.addEventListener('wheel', (e) => { e.stopPropagation(); wheel(e, i); }, { passive: false });
+    node.ondblclick = rest;
+    return node;
+  }
+  function arm() {
+    const laid = $('stage').querySelectorAll('.grab');
+    if (!hand()) { laid.forEach((n) => n.remove()); return; }
+    if (laid.length === surfaces().length) return; // a held drag keeps its sheet
+    laid.forEach((n) => n.remove());
+    $('stage').scrollTop = 0;
+    surfaces().forEach((surface, i) => surface.append(sheet(i)));
+  }
+  const borrow = (down) => { if (spaced !== down) { spaced = down; arm(); place(); } };
+  const holding = () => { tool = !tool; arm(); place(); };
+  $('hand').onclick = holding;
+  $('zin').onclick = () => zoomBy(1.25);
+  $('zout').onclick = () => zoomBy(1 / 1.25);
+  $('zreset').onclick = rest;
+  // syncing starts from the side last looked at; after that whatever moves one moves the other
+  $('sync').onclick = () => {
+    synced = !synced;
+    if (synced) looks[1 - pick] = { ...looks[pick] };
+    place();
+  };
+  const shortcut = (key) => {
+    if (key === 'h' || key === 'H') holding();
+    else if (key === '+' || key === '=') zoomBy(1.25);
+    else if (key === '-') zoomBy(1 / 1.25);
+    else if (key === '0') rest();
+  };
+  const typing = (e) => e.target.closest?.('input, select, textarea');
+  addEventListener('keydown', (e) => {
+    if (!viewing || typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === ' ') { if (!e.target.closest?.('button, a')) { e.preventDefault(); borrow(true); } }
+    else shortcut(e.key);
+  });
+  addEventListener('keyup', (e) => { if (e.key === ' ') borrow(false); });
+  addEventListener('blur', () => { if (!$('stage').contains(document.activeElement)) borrow(false); });
+  // ⌘/Ctrl-scroll over the stage around the pages: zoom the view, never the whole app
+  $('stage').addEventListener('wheel', (e) => { if (viewing && (e.ctrlKey || e.metaKey)) wheel(e, chosen()); }, { passive: false });
+  // the same gestures from inside a page
+  addEventListener('message', (e) => {
+    const msg = e.data?.csLabs;
+    if (!viewing || !msg) return;
+    const frame = [...$('stage').querySelectorAll('iframe')].find((f) => f.contentWindow === e.source);
+    if (!frame) return;
+    if (comparing) choose(panes().findIndex((x) => x.contains(frame)));
+    if (msg.type === 'space') borrow(!!msg.down);
+    else if (msg.type === 'key') shortcut(String(msg.key));
+    else if (msg.type === 'pan') { if (moved(looks[chosen()])) moveBy(-Number(msg.dx) || 0, -Number(msg.dy) || 0); }
+    else if (msg.type === 'zoom') {
+      const box = surfaces()[chosen()].getBoundingClientRect(), r = frame.getBoundingClientRect();
+      const k = frame.clientWidth ? r.width / frame.clientWidth : 1; // the page's pixels, as drawn
+      zoomBy(magnify(Number(msg.dy) || 0), r.left - box.left + (Number(msg.x) || 0) * k, r.top - box.top + (Number(msg.y) || 0) * k);
+    }
+  });
+  const forget = () => { looks = [fresh(), fresh()]; pick = 0; synced = false; tool = false; spaced = false; };
+
+  // compare: two versions of the page side by side, each drawn at laptop width and scaled into its half
+  let comparing = false, past = [];
+  const panes = () => [...$('stage').querySelectorAll('.pane')];
+  function fit(pane) {
+    const body = pane.querySelector('.body');
+    const frame = body.querySelector('iframe');
+    if (!frame || !body.clientWidth) return;
+    const k = Math.min(1, body.clientWidth / 1100);
+    Object.assign(frame.style, { width: `${body.clientWidth / k}px`, height: `${body.clientHeight / k}px`, transform: `scale(${k})` });
+  }
+  function load(pane, p, hash) {
+    const frame = el('iframe', { title: p.name, allow: 'autoplay; microphone; clipboard-write' });
+    source.frame(frame, p, hash);
+    frame.onload = () => frame.classList.add('ready');
+    frame.dataset.hash = hash;
+    pane.querySelector('select').value = hash;
+    pane.querySelector('.body').replaceChildren(frame);
+    fit(pane);
+    arm();
+    place();
+  }
+  function compare(p) {
+    const stage = $('stage');
+    const names = [['', 'Current file'], ...past.map((v, i) => [v.hash, `v${past.length - i} · ${v.subject}`])];
+    const pane = (label) => {
+      const select = el('select', { className: 'size', ariaLabel: label });
+      select.append(...names.map(([value, textContent]) => el('option', { value, textContent })));
+      const box = el('div', { className: 'pane' }, el('header', {}, el('b', { textContent: label }), select), el('div', { className: 'body' }));
+      select.onchange = () => load(box, p, select.value);
+      box.addEventListener('pointerenter', () => choose(panes().indexOf(box)));
+      return box;
+    };
+    const before = pane('Before'), after = pane('After');
+    // both start again together, so two animations can be watched in step
+    const again = el('button', { type: 'button', className: 'btn', textContent: 'Restart both', onclick: () => panes().forEach((x) => load(x, p, x.querySelector('select').value)) });
+    after.querySelector('header').append(again);
+    stage.classList.remove('full', 'moving');
+    stage.classList.add('compare');
+    stage.style.setProperty('--poster', 'none');
+    stage.replaceChildren(before, after);
+    load(before, p, (past[1] || past[0]).hash);
+    load(after, p, '');
+    arm();
+    place();
+  }
+  function comparison(on) {
+    comparing = on;
+    $('compare').ariaPressed = on;
+    $('zoom').hidden = on;
+    forget();
+    $('sync').hidden = !on;
+    if (!on) $('stage').classList.remove('compare');
+  }
+  $('compare').onclick = () => {
+    if (!viewing) return;
+    comparison(!comparing);
+    if (comparing) { panel(false); compare(viewing); return; }
+    $('log').querySelectorAll('button').forEach((b, i) => b.toggleAttribute('aria-current', i === 0)); // back on the current file
+    open(viewing, '');
+  };
+
+  // history: the file's commits drawn as one line, newest first; picking one loads the page as it was then
+  function panel(shown) {
+    $('panel').classList.toggle('open', shown);
+    $('htoggle').ariaExpanded = shown;
+  }
+  $('htoggle').onclick = () => {
+    const shown = !$('panel').classList.contains('open');
+    store.setItem('hub-history', shown ? 'open' : '');
+    panel(shown);
+  };
+  panel(store.getItem('hub-history') === 'open');
+
+  function versions(p) {
+    const when = (ms) => new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const node = (hash, name, meta, branches) => {
+      const text = el('span', {}, el('b', { textContent: name }), el('small', { textContent: meta }));
+      if (branches.length) text.append(el('span', { className: 'branches' }, ...branches.map((b) => el('i', { textContent: b }))));
+      const button = el('button', { type: 'button' }, text);
+      if (!hash) button.setAttribute('aria-current', 'true');
+      button.onclick = () => {
+        if (button.hasAttribute('aria-current')) return;
+        $('log').querySelectorAll('button').forEach((b) => b.removeAttribute('aria-current'));
+        button.setAttribute('aria-current', 'true');
+        open(p, hash);
+      };
+      return el('li', {}, button);
+    };
+    const current = node('', 'Current file', `Edited ${when(p.edited)}`, []);
+    $('path').textContent = p.path;
+    $('log').style.removeProperty('--lanes');
+    $('log').replaceChildren(current);
+    $('hcount').textContent = '';
+    $('none').textContent = 'Loading…';
+    past = [];
+    $('compare').hidden = true;
+    source.history(p).then(({ branch, tip, commits }) => {
+      if (viewing !== p) return;
+      $('hcount').textContent = commits.length || '';
+      $('none').textContent = commits.length ? '' : 'No saved versions yet.';
+      if (!commits.length) return;
+      past = commits;
+      $('compare').hidden = false;
+      $('path').textContent = `${p.path} · on ${branch}`;
+      const { rows, width } = lanes(commits, tip);
+      $('log').style.setProperty('--lanes', width);
+      $('log').append(...commits.map((v, i) => node(v.hash, v.subject, `v${commits.length - i} · ${when(v.at)} · ${v.hash}`, v.branches)));
+      [...$('log').children].forEach((li, i) => li.firstChild.insertAdjacentHTML('afterbegin', draw(rows[i], i === 0)));
+    }).catch(() => { if (viewing === p) $('none').textContent = 'History is unavailable. Check the server, then reopen the page.'; });
+  }
+  function step(link, p, label) {
+    if (p) link.href = p.hash; else link.removeAttribute('href');
+    link.ariaDisabled = !p;
+    link.title = link.ariaLabel = p ? `${label}: ${p.name}` : `No ${label.toLowerCase()} page`;
+  }
+
+  function screen(p) {
+    viewing = p;
+    comparison(false);
+    place();
+    document.querySelector('body > aside').hidden = document.querySelector('main').hidden = !!p;
+    $('viewer').hidden = !p;
+    document.title = p ? `${p.name} · ${title}` : title;
+    if (!p) { $('stage').replaceChildren(); return; }
+    current = p.section;
+    $('vname').textContent = p.round ? `${p.round} · ${p.name}` : p.name;
+    $('back').href = current.hash;
+    $('cproject').textContent = p.project.name;
+    $('cproject').href = p.project.home.hash;
+    $('csection').textContent = current.name;
+    // the design system sits straight under its project
+    $('csection').hidden = $('csection').previousElementSibling.hidden = p === p.project.design;
+    $('csection').href = current.hash;
+    const order = [...current.mine].sort(SORTS[sort]);
+    const at = order.indexOf(p);
+    step($('prev'), order[at - 1], 'Previous');
+    step($('next'), order[at + 1], 'Next');
+    $('stage').scrollTop = 0;
+    versions(p);
+    open(p, '');
+  }
+
+  const thumbOf = (p) => document.querySelector(`.card[data-id="${CSS.escape(p.hash)}"] .thumb`);
+
+  // the open project, section or page is kept in the address, so a refresh stays on it
+  function route(first) {
+    const page = all.find((p) => p.hash === location.hash);
+    if (page) {
+      // opening: the picture on the card grows into the page
+      const from = !viewing && thumbOf(page);
+      if (from) from.style.viewTransitionName = 'stage';
+      if (!viewing) scroll = window.scrollY;
+      const change = () => { if (from) from.style.viewTransitionName = ''; screen(page); $('stage').style.viewTransitionName = 'stage'; };
+      if (first) change(); else transition(viewing ? 'page' : 'open', change);
+      return;
+    }
+    // an unknown address is the project picker
+    const next = places.find((s) => s.hash === location.hash) || null;
+    const left = viewing;
+    const moved = next !== current;
+    current = next;
+    if (moved) { folder = ''; $('search').value = ''; }
+    if (!left) {
+      if (first || moved) show('section'); else show();
+      return;
+    }
+    // closing: the page shrinks back into its card
+    let to = null;
+    transition('close', () => {
+      $('stage').style.viewTransitionName = '';
+      screen(null);
+      show();
+      window.scrollTo(0, scroll);
+      to = thumbOf(left);
+      if (to) to.style.viewTransitionName = 'stage';
+    }).then(() => { if (to) to.style.viewTransitionName = ''; slide(); });
+  }
+
+  $('sort').onclick = (e) => {
+    const chosen = e.target.closest('button')?.dataset.sort;
+    if (!chosen || chosen === sort) return;
+    sort = chosen;
+    store.setItem('hub-sort', sort);
+    seg('sort', sort);
+    transition('sort', () => show());
+  };
+  $('view').onclick = (e) => {
+    const chosen = e.target.closest('button')?.dataset.view;
+    if (!chosen || chosen === view) return;
+    view = chosen;
+    store.setItem('hub-view', view);
+    seg('view', view);
+    transition('sort', () => $('list').classList.toggle('rows', view === 'list'));
+  };
+  // a size saved by the old slider falls back to Medium
+  const saved = store.getItem('hub-size');
+  $('size').value = [...$('size').options].some((o) => o.value === saved) ? saved : '290';
+  const resize = () => $('list').style.setProperty('--size', `${$('size').value}px`);
+  $('size').onchange = () => { store.setItem('hub-size', $('size').value); transition('sort', resize); };
+  resize();
+  $('search').oninput = () => show();
+  addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches('select')) return;
+    if (viewing) {
+      const link = e.key === 'Escape' ? $('back') : e.key === 'ArrowLeft' ? $('prev') : e.key === 'ArrowRight' ? $('next') : null;
+      if (link?.href) location.hash = link.hash;
+    } else if (e.key === '/' && e.target !== $('search')) {
+      e.preventDefault();
+      $('search').focus();
+    } else if (e.key === 'Escape' && e.target === $('search')) {
+      $('search').value = '';
+      $('search').blur();
+      show();
+    }
+  });
+  // a link inside a sandboxed page asks for another lab page
+  addEventListener('message', (e) => {
+    if (!viewing || e.source !== $('stage').querySelector('iframe')?.contentWindow) return;
+    const to = viewing.project.pages.find((p) => p.file === e.data?.csLabsOpen);
+    if (to) location.hash = to.hash;
+  });
+  addEventListener('hashchange', () => route(false));
+  // a refresh on an open page still has its grid behind it
+  const start = all.find((p) => p.hash === location.hash)?.section || places.find((s) => s.hash === location.hash);
+  current = start || null;
+  show('section');
+  route(true);
+  // pictures for pages that are new or changed, a few at a time
+  if (source.shots) {
+    (async () => {
+      for (const project of projects) {
+        for (let round = 0; round < 20; round++) {
+          const made = await source.shots(project);
+          for (const [id, thumb] of Object.entries(made)) {
+            const page = project.pages.find((p) => p.id === id);
+            if (!page) continue;
+            page.thumb = thumb;
+            const holder = document.querySelector(`.card[data-id="${CSS.escape(page.hash)}"] .thumb`);
+            if (holder) holder.replaceChildren(el('img', { src: thumb, alt: '' }));
+          }
+          if (!Object.keys(made).length) break;
+        }
+      }
+    })().catch(() => {});
+  }
+}).catch((error) => {
+  $('empty').hidden = false;
+  $('empty').textContent = `CS Labs could not load: ${error.message}. Refresh to try again.`;
+});

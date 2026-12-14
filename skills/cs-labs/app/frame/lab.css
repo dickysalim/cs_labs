@@ -1,0 +1,29 @@
+/* Lab page frame. Rules: LAB_GUIDE.md. Loaded by pages as /_lab/lab.css */
+:root{--lab-top:24px;--lab-side:32px;--lab-bottom:24px;--lab-gap:32px}
+html{scroll-snap-type:y proximity}
+body{margin:0}
+.lab-screen{box-sizing:border-box;min-height:100vh;min-height:100dvh;padding:var(--lab-top) var(--lab-side) var(--lab-bottom);display:flex;flex-direction:column;gap:16px;scroll-snap-align:start}
+.lab-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px}
+.lab-head h1,.lab-head h2{margin:0;font-size:22px;line-height:1.2}
+.lab-head p{margin:2px 0 0;max-width:68ch}
+.lab-row{display:flex;justify-content:center;align-items:flex-start;gap:var(--lab-gap);margin-block:auto}
+.lab-item{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.lab-device{flex:none;text-align:left}
+/* wrapped text shares its lines evenly: no word or short phrase left hanging */
+:where(h1,h2,h3,h4,p,button,a,small,figcaption,li,span){text-wrap:balance}
+@media (max-width:800px){.lab-row{flex-wrap:wrap}}
+
+/* The presentation look. :where() weighs nothing, so a page's own styles always win. */
+:where(body){font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.45;color:#1d1c20;background:#f4f2ef;-webkit-font-smoothing:antialiased}
+:where(.lab-head h1,.lab-head h2){letter-spacing:-.02em}
+:where(.lab-head p,.lab-item > div > p){color:#6d6a72}
+:where(.lab-item h2,.lab-item h3){margin:0;font-size:15px;line-height:1.3}
+:where(.lab-item > div > p){margin:2px 0 0;font-size:13px}
+
+/* Device frames, inside .lab-device. What is put in them is the screen, at its real size. */
+.lab-phone,.lab-tablet,.lab-desktop{box-sizing:content-box;position:relative;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#1d1c20;border:solid #17161a;box-shadow:0 0 0 1px #3a383f,0 24px 48px -20px rgba(30,20,40,.35)}
+.lab-phone{width:375px;height:780px;border-width:10px;border-radius:48px}
+.lab-tablet{width:1024px;height:768px;border-width:16px;border-radius:36px}
+.lab-tablet.portrait{width:768px;height:1024px}
+/* a browser window: the top border is the title bar, so overlays stay inside the page */
+.lab-desktop{width:1280px;height:800px;border-width:36px 1px 1px;border-color:transparent;border-radius:12px;background:linear-gradient(#fff,#fff) padding-box,radial-gradient(circle at 20px 18px,#ff5f57 5px,transparent 6px) border-box,radial-gradient(circle at 40px 18px,#febc2e 5px,transparent 6px) border-box,radial-gradient(circle at 60px 18px,#28c840 5px,transparent 6px) border-box,linear-gradient(#e6e4e8,#e6e4e8) border-box}

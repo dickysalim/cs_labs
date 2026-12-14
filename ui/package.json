@@ -1,0 +1,12 @@
+{
+  "name": "cs-labs-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && vite build --mode static && node inline.mjs"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  }
+}
