@@ -195,7 +195,7 @@ button.surface { appearance: none; }
 .empty { margin: 0; padding: 24px; color: var(--muted); }
 .enter .card { animation: rise 0.42s var(--out) backwards; animation-delay: calc(var(--i) * 28ms); }
 
-#viewer { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
+#viewer { position: fixed; inset: 0 var(--dock) 0 0; display: flex; flex-direction: column; background: var(--bg); }
 #viewer .bar { flex-wrap: nowrap; padding: 10px 14px; }
 #viewer .heading { flex-basis: 0; }
 .crumbs { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; color: var(--muted); }
@@ -374,11 +374,11 @@ dialog.add div { display: flex; justify-content: flex-end; gap: 8px; }
 .chat-toggle[hidden] { display: none; }
 .chat-toggle[aria-expanded=true] { background: var(--soft); border-color: var(--accent); color: var(--accent); }
 .chat-toggle.unread::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-#chat { position: fixed; z-index: 20; box-sizing: border-box; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: var(--high); }
+#chat { box-sizing: border-box; display: flex; flex: 1; flex-direction: column; min-height: 0; background: var(--bg); }
 #chat[hidden] { display: none; }
 #chat header .stop { margin-left: auto; margin-right: 6px; font-size: 12px; }
 #chat header .stop[hidden] + button { margin-left: auto; }
-#chat header { cursor: move; touch-action: none; user-select: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 0 16px; }
+#chat header { user-select: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 0 16px; }
 #chat .state { margin: 2px 16px 0; min-height: 36px; color: var(--muted); font-size: 12px; text-wrap: pretty; }
 #chat .state.on { color: var(--accent); }
 #chat ol.log, #chat > ol { flex: 1; min-height: 0; margin: 0; padding: 8px 16px 12px; overflow-y: auto; overflow-x: hidden; list-style: none; display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
@@ -562,3 +562,20 @@ body.docked main.assets .grid { grid-template-columns: repeat(4, minmax(0, 1fr))
 .srcpill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .srcpill.you { color: var(--good); }
 .srcpill.ai { color: var(--ai); }
+
+/* the chat dock: fixed to the right, as wide as --dock-w; the page steps aside by --dock */
+#dock { display: flex; flex-direction: column; }
+#chat .who { display: flex; flex-direction: column; gap: 2px; max-height: 34%; padding: 6px 10px 8px; overflow-y: auto; border-bottom: 1px solid var(--line); scrollbar-width: thin; }
+#chat .who h5 { margin: 6px 6px 2px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.session { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; text-align: left; }
+button.session { cursor: pointer; }
+button.session:hover { background: var(--sunk); }
+.session[aria-pressed=true] { background: var(--wash); }
+.session b { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.session small { margin-left: auto; color: var(--muted); font-size: 11px; }
+div.session { color: var(--muted); }
+.ring { flex: none; box-sizing: border-box; width: 12px; height: 12px; border: 2px solid var(--good); border-radius: 50%; }
+.session.away .ring { border-color: #6e6e6e; }
+.session.working .ring { border-color: var(--blue) var(--blue) transparent; animation: ring-spin 1s linear infinite; }
+@keyframes ring-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .session.working .ring { animation: none; } }

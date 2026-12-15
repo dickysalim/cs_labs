@@ -99,6 +99,7 @@ const ops = {
   },
   change: ({ project: id, what, value }) => hub.change(project(id), what, value),
   chat: ({ project: id, who }) => talk.chat(project(id).root, who),
+  agents: () => hub.projects().filter((p) => !p.error).map((p) => ({ id: p.id, name: p.name, agents: talk.agents(p.root) })),
   // the app has written the bytes to reference/.upload-…; give the file its name
   adopt: ({ project: id, part, name }) => {
     const dir = hub.refDir(project(id));

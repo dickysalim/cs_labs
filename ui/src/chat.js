@@ -19,52 +19,19 @@ export function chatPanel(source, point) {
   const input = el('textarea', { rows: 3, maxLength: 8000, ariaLabel: 'Message to your agent', placeholder: 'Tell your agent what to change' });
   const tools = [...document.querySelectorAll('[data-pick]')]; // Select and Free form, in the bar under the page
   const chips = el('div', { className: 'picks', hidden: true });
-  const form = el('form', {}, who, about, chips, input, problem, el('div', { className: 'foot' }, el('button', { type: 'submit', className: 'btn', textContent: 'Send' })));
+  const form = el('form', {}, about, chips, input, problem, el('div', { className: 'foot' }, el('button', { type: 'submit', className: 'btn', textContent: 'Send' })));
   const shut = el('button', { type: 'button', className: 'btn', textContent: 'Close' });
-  const head = el('header', { title: 'Drag to move' }, el('b', { textContent: 'Chat' }), halt, shut);
-  const panel = el('aside', { id: 'chat', hidden: true, ariaLabel: 'Chat with your agent' }, head, state, log, form);
-  document.body.append(panel);
+  const head = el('header', {}, el('b', { textContent: 'Chat' }), halt, shut);
+  const panel = el('aside', { id: 'chat', hidden: true, ariaLabel: 'Chat with your agent' }, head, state, who, log, form);
+  const dock = document.getElementById('dock');
+  dock.append(panel);
 
-  // a floating window: dragged by its title, sized from any edge or corner, and kept where it was left
-  const MIN = { w: 280, h: 340 }, GAP = 8;
-  const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
-  let rect = { w: 340, h: 480, x: innerWidth - 360, y: innerHeight - 500 };
-  try { Object.assign(rect, JSON.parse(keep.get('hub-chat-rect'))); } catch { /* the first time */ }
-  // shown inside the window, without forgetting the place it had on a larger one
-  const fitted = () => {
-    const w = clamp(rect.w, MIN.w, innerWidth - GAP * 2), h = clamp(rect.h, MIN.h, innerHeight - GAP * 2);
-    return { w, h, x: clamp(rect.x, GAP, innerWidth - w - GAP), y: clamp(rect.y, GAP, innerHeight - h - GAP) };
+  // the dock: fixed to the right of the window; the page steps aside while it is open
+  const sync = () => {
+    dock.hidden = panel.hidden;
+    document.body.classList.toggle('docked', !panel.hidden);
+    dispatchEvent(new Event('resize')); // the page in view fits its new room
   };
-  const place = () => {
-    const { x, y, w, h } = fitted();
-    Object.assign(panel.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
-  };
-  function drag(handle, change) {
-    handle.onpointerdown = (e) => {
-      if (e.button || e.target.closest('button')) return;
-      e.preventDefault();
-      // the pointer stays with the handle, also over the page's frame
-      handle.setPointerCapture(e.pointerId);
-      const from = fitted(), x = e.clientX, y = e.clientY;
-      handle.onpointermove = (m) => { rect = change(from, m.clientX - x, m.clientY - y); place(); };
-      handle.onpointerup = handle.onpointercancel = () => { handle.onpointermove = null; keep.set('hub-chat-rect', JSON.stringify(rect)); };
-    };
-  }
-  drag(head, (from, dx, dy) => ({ ...from, x: from.x + dx, y: from.y + dy }));
-  for (const side of ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']) {
-    const grip = el('i', { className: `grip ${side}` });
-    panel.append(grip);
-    drag(grip, (from, dx, dy) => {
-      const to = { ...from };
-      if (side.includes('e')) to.w = clamp(from.w + dx, MIN.w, innerWidth - GAP - from.x);
-      if (side.includes('s')) to.h = clamp(from.h + dy, MIN.h, innerHeight - GAP - from.y);
-      if (side.includes('w')) { to.w = clamp(from.w - dx, MIN.w, from.x + from.w - GAP); to.x = from.x + from.w - to.w; }
-      if (side.includes('n')) { to.h = clamp(from.h - dy, MIN.h, from.y + from.h - GAP); to.y = from.y + from.h - to.h; }
-      return to;
-    });
-  }
-  addEventListener('resize', place);
-  place();
 
   let project = null, page = null, data = null, drawn = '', timer = 0;
   const drafts = new Map();
@@ -85,21 +52,43 @@ export function chatPanel(source, point) {
   let picked = ''; // the agent shown and written to; '*' is all of them
   const recipient = () => (picked === '*' && (data?.agents.length || 0) > 1 ? '*' : data?.who || '');
 
-  // one switch per agent, shown once there is a choice to make
+  // the agents of every project, grouped by project. Only the open project's can be chosen. The others are read
+  // from one call, only while the dock is open and the window is in front, and slowly: each read costs energy.
+  let others = [], othersTimer = 0;
+  const NOTE = { listening: 'Listening', working: 'Working', away: 'Busy' };
   function choose() {
     const agents = data?.agents || [];
-    who.hidden = agents.length < 2;
     const to = recipient();
     halt.hidden = !agents.length;
     halt.textContent = to === '*' ? 'Stop all' : 'Stop listening';
-    const signature = `${to}|${agents.map((a) => a.name + a.listening).join()}`;
+    const rest = others.filter((g) => g.id !== project?.id && g.agents.length);
+    who.hidden = !agents.length && !rest.length;
+    const signature = `${to}|${data?.working}|${agents.map((a) => a.name + a.listening).join()}|${rest.map((g) => g.id + g.agents.map((a) => a.name + a.listening).join()).join()}`;
     if (who.dataset.drawn === signature) return;
     who.dataset.drawn = signature;
-    who.replaceChildren(...[...agents, { name: '*' }].map((a) => {
-      const chip = el('button', { type: 'button', className: `chip${a.listening === false ? ' away' : ''}`, textContent: a.name === '*' ? 'All' : a.name, ariaPressed: String(a.name === to), title: a.listening === false ? 'Busy or gone: it reads this when it listens again' : '' });
-      chip.onclick = () => { picked = a.name; drawn = ''; read(); input.focus(); };
-      return chip;
-    }));
+    const row = (a, mine) => {
+      const mode = a.listening === false ? 'away' : mine && data?.working && (a.name === to || to === '*') ? 'working' : 'listening';
+      const b = el(mine ? 'button' : 'div', { className: `session ${mode}` }, el('i', { className: 'ring' }), el('b', { textContent: a.name === '*' ? 'All agents' : a.name }), el('small', { textContent: a.name === '*' ? '' : NOTE[mode] }));
+      if (mine) {
+        b.type = 'button';
+        b.ariaPressed = String(a.name === to);
+        b.onclick = () => { picked = a.name; drawn = ''; read(); input.focus(); };
+      }
+      return b;
+    };
+    const mineRows = agents.length > 1 ? [...agents, { name: '*' }] : agents;
+    who.replaceChildren(
+      ...(mineRows.length ? [el('h5', { textContent: project?.name || '' }), ...mineRows.map((a) => row(a, true))] : []),
+      ...rest.flatMap((g) => [el('h5', { textContent: g.name }), ...g.agents.map((a) => row(a, false))]),
+    );
+  }
+  async function readOthers() {
+    clearTimeout(othersTimer);
+    if (panel.hidden || !source.agents) return;
+    if (!document.hidden) {
+      try { others = await source.agents(); choose(); } catch { /* the list of other projects is only a hint */ }
+    }
+    if (!panel.hidden) othersTimer = setTimeout(readOthers, 15000);
   }
 
   // what the agent did between two things it said, folded into one line
@@ -185,10 +174,12 @@ export function chatPanel(source, point) {
 
   function open(shown) {
     panel.hidden = !shown;
+    sync();
     keep.set('hub-chat-open', shown ? '1' : '');
     if (!shown) setPointing('');
     if (shown) { drawn = ''; input.focus(); }
     read();
+    readOthers();
   }
   for (const t of toggles) t.onclick = () => open(panel.hidden);
   shut.onclick = () => open(false);
@@ -228,6 +219,7 @@ export function chatPanel(source, point) {
     });
   };
   if (keep.get('hub-chat-open')) panel.hidden = false;
+  sync();
 
   return {
     typing: () => !panel.hidden && (!!input.value.trim() || picks.length > 0),
@@ -259,7 +251,9 @@ export function chatPanel(source, point) {
       input.value = (project && drafts.get(project.id)) || '';
       const wanted = !!keep.get('hub-chat-open');
       panel.hidden = !project || !wanted;
+      sync();
       read();
+      readOthers();
     },
   };
 }

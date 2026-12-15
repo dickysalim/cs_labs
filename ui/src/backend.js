@@ -29,6 +29,7 @@ function server() {
       frame.src = `${pagesAt}/p/${page.project.id}/${hash ? `@${hash}/` : ''}${page.path}?bare`;
     },
     chat: (p, who) => json(`/api/chat?project=${id(p)}&who=${encodeURIComponent(who)}`),
+    agents: () => json('/api/agents'),
     change: (p, what, value) => send(`/api/${what}/${id(p)}`, 'POST', JSON.stringify(value)),
     addProject: (path) => send('/api/add-project', 'POST', JSON.stringify({ path })),
     upload: (p, file, name) => send(`/api/file/${id(p)}/${encodeURIComponent(name)}`, 'PUT', file).then((a) => a.name),
@@ -69,6 +70,7 @@ function app(desktop) {
         .catch((error) => { frame.srcdoc = `<p style="font:15px system-ui;padding:24px">This page could not be opened: ${error.message.replace(/[<>&]/g, '')}</p>`; });
     },
     chat: (p, who) => call({ op: 'chat', project: p.id, who }),
+    agents: () => call({ op: 'agents' }),
     change: (p, what, value) => call({ op: 'change', project: p.id, what, value }),
     addProject: (folder) => call({ op: 'add', path: folder }),
     upload: async (p, file, name) => {

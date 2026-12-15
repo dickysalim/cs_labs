@@ -377,6 +377,10 @@ function serveHub(req, res, pagesAt) {
   if (url === '/api/projects') {
     return sendJson(res, { title: 'CS Labs', pagesAt, projects: projects().map((p) => describe(p)) });
   }
+  if (url === '/api/agents') {
+    // who is waiting in each lab: the chat dock lists them by project
+    return sendJson(res, projects().filter((p) => !p.error).map((p) => ({ id: p.id, name: p.name, agents: talk.agents(p.root) })));
+  }
   if (url === '/api/chat') {
     const p = project(query.get('project'));
     return p ? sendJson(res, talk.chat(p.root, query.get('who'))) : missing();
