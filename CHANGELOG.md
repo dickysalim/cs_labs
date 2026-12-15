@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- New look (04-1): dark, with a sidebar of Recents, Waiting for you, Starred pages, your concerns and the project's lists. Cards show the number, status, concern and last edit; Status, Starred and Sort by menus.
+- Open project window over the whole app, opening where you left off.
+- Stars on pages, kept per lab. Principles and Parked tasks can be added, finished and deleted in the app, one note at a time.
+- Assets: Reference and Generated assets are one place; files are flagged Uploaded or AI generated.
+- Chat is a dock; agents are listed by project with a status ring.
+- Editor: tool rail (Pointer C, Element E, Free F), Q quick ask, V numbers in history, and Compare as side by side, wipe or fade.
 - Open full: an alternative that is a screen to use can be opened on its own, filling the app. Agents choose which get the button.
 - The Select highlight clears when the pointer leaves the page.
 - Every new page is built for the canvas; older ones are marked Legacy and open in a window.

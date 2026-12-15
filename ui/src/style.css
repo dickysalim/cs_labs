@@ -83,8 +83,6 @@ body > aside { position: fixed; inset: 0 auto 0 0; width: var(--side-w); display
 #nav .dragged { opacity: 0.4; }
 
 /* the picker: no project is open, so no sidebar */
-.picker > aside, .picker .search, .picker #sort, .picker #view, .picker #size { display: none; }
-.picker main { margin-left: 0; border-left: 0; }
 
 main { min-height: 100vh; margin: 0 var(--dock) 0 var(--side-w); background: var(--panel); border-left: 1px solid var(--line); container: panel / inline-size; }
 /* the chat dock (a later phase) lives here: fixed to the right, as wide as --dock-w, and main steps aside by --dock */
@@ -120,7 +118,6 @@ kbd { padding: 0 6px; border: 1px solid var(--line); border-radius: 5px; backgro
 .btn:hover { border-color: var(--accent); }
 .btn:active { transform: translateY(1px) scale(0.95); box-shadow: none; }
 .btn[aria-disabled=true] { opacity: 0.4; box-shadow: none; pointer-events: none; }
-.theme svg { animation: turn 0.5s var(--press); }
 
 .grid { display: grid; gap: 22px; padding: 24px; grid-template-columns: repeat(auto-fill, minmax(min(var(--size, 290px), 100%), 1fr)); }
 .size { height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); color: var(--text); font: inherit; font-weight: 500; box-shadow: var(--lift); cursor: pointer; }
@@ -138,9 +135,6 @@ kbd { padding: 0 6px; border: 1px solid var(--line); border-radius: 5px; backgro
 /* parked tasks and principles are a reading list; reference has its own bar */
 .board #sort, .board #view, .board #size, .reference #sort, .reference #view, .reference .search, .board .search { display: none; }
 .board .grid { grid-template-columns: minmax(0, 720px); gap: 10px; }
-.entry:hover .surface, .entry:active .surface { transform: none; box-shadow: var(--lift); border-color: var(--line); }
-.entry .text { padding: 10px 12px 8px; }
-.entry .text p { text-wrap: balance; }
 .refbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 24px 0; }
 .refbar > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .refbar .hint { flex: 1 1 200px; color: var(--muted); font-size: 13px; }
@@ -432,17 +426,6 @@ dialog.add div { display: flex; justify-content: flex-end; gap: 8px; }
 #chat .who[hidden] { display: none; }
 #chat .who button { justify-self: start; }
 #chat .who .away { opacity: 0.55; }
-#chat .grip { position: absolute; z-index: 1; touch-action: none; }
-#chat .grip.n, #chat .grip.s { left: 14px; right: 14px; height: 8px; cursor: ns-resize; }
-#chat .grip.e, #chat .grip.w { top: 14px; bottom: 14px; width: 8px; cursor: ew-resize; }
-#chat .grip.ne, #chat .grip.nw, #chat .grip.se, #chat .grip.sw { width: 16px; height: 16px; }
-#chat .grip.ne, #chat .grip.sw { cursor: nesw-resize; }
-#chat .grip.nw, #chat .grip.se { cursor: nwse-resize; }
-#chat .grip[class*=" n"] { top: -4px; }
-#chat .grip[class*=" s"] { bottom: -4px; }
-#chat .grip[class$=w] { left: -4px; }
-#chat .grip[class$=e] { right: -4px; }
-#chat .grip.se::after { content: ""; position: absolute; right: 8px; bottom: 8px; width: 6px; height: 6px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; }
 
 /* the Open project window: over everything, the chat included */
 .pw { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); }
