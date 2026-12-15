@@ -1,8 +1,10 @@
 import './style.css';
 import { lanes, draw } from './graph.js';
+import { backdrop } from './canvasbg.js';
 import { arrange, concerns } from './sidebar.js';
 import { referenceWindow, leaveReference } from './reference.js';
 import { skillsWindow } from './skills.js';
+import { chatPanel } from './chat.js';
 import { backend, STATIC } from './backend.js';
 
 // Nothing project-specific lives here: every project folder tells the hub its own pages, concerns and notes.
@@ -27,6 +29,8 @@ const store = {
   setItem: (key, value) => { try { window.localStorage.setItem(key, value); } catch { /* not kept */ } },
 };
 let source = null; // see backend.js
+let talk = null; // the chat drawer, see chat.js
+let dropHand = () => {}; // set by the viewer
 let updated = () => location.reload(); // what a change on disk does; the address keeps the open page
 
 const icon = (d) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -161,6 +165,11 @@ async function start() {
   screen?.remove();
   behind(false);
   source = found.use;
+  talk = chatPanel(source, (on, keep) => {
+    // the hand's sheet lies over the page and would take the clicks
+    if (on) dropHand();
+    for (const frame of $('stage').querySelectorAll('iframe')) frame.contentWindow?.postMessage({ csLabsPick: { on, keep } }, '*');
+  });
   const data = await source.load();
   barButton('Add project', addProject).classList.add('adds');
   if (source.app) {
@@ -396,6 +405,7 @@ start().then((data) => {
     $('refbar').hidden = true;
     $('note').hidden = true;
     goalOf(current && !board && !q ? current : null);
+    talk.at(current?.project || null);
     $('list').classList.toggle('enter', enter === 'section');
     $('list').classList.toggle('rows', view === 'list' && !!current && !board);
     let shown;
@@ -455,10 +465,17 @@ start().then((data) => {
     const frame = el('iframe', { title: p.name, allow: 'autoplay; microphone; clipboard-write' });
     source.frame(frame, p, hash);
     // the picture is dropped once the page has faded in, so it never shows around a page being refitted
-    frame.onload = () => { frame.classList.add('ready'); setTimeout(() => frame.isConnected && $('stage').style.setProperty('--poster', 'none'), 400); };
+    frame.onload = () => {
+      talk.ready();
+      // on the canvas the page shows once it has said how big it is
+      if (frame === boarded) { lay(frame); setTimeout(() => frame.classList.add('ready'), 4000); } else frame.classList.add('ready');
+      setTimeout(() => frame.isConnected && $('stage').style.setProperty('--poster', 'none'), 400);
+    };
     // a new frame each time: no extra history entries, and sounds stop
     frame.dataset.fits = p.fits ? '1' : '';
     $('stage').replaceChildren(frame);
+    $('canvasview').hidden = !p.fits;
+    board(canvasOn && p.fits ? frame : null);
     sized();
     arm();
     $('stage').style.setProperty('--poster', hash || !p.thumb ? 'none' : `url("${p.thumb}")`);
@@ -467,6 +484,39 @@ start().then((data) => {
   // are drawn for, and still fits the screen. Pages on the lab frame fit themselves, so Auto gives them exactly the
   // stage. Older pages (and a chosen percentage) get a window at least 800px tall, so they do not shrink their
   // mockups; the stage scrolls instead.
+  // The canvas: a page on the lab frame is not shown in a window but laid out whole on an endless surface.
+  let canvasOn = store.getItem('hub-canvas') !== 'off';
+  let boarded = null, touched = false; // the frame on the canvas, and whether the person has moved the view
+  const scenery = backdrop({
+    stage: $('stage'), button: $('bg'), menu: $('bgmenu'),
+    changed: () => { if (boarded) lay(boarded); },
+    save: (project, look) => source.change(project, 'canvas', look).catch((error) => { $('note').textContent = `The canvas was not saved: ${error.message}.`; $('note').hidden = false; }),
+  });
+  const lay = (frame) => frame.contentWindow?.postMessage({ csLabsBoard: { ink: scenery.ink() } }, '*');
+  function board(frame) {
+    boarded = frame;
+    $('stage').classList.toggle('board', !!frame);
+    $('bg').hidden = !frame;
+    $('zoom').hidden = !!frame || comparing;
+    $('canvasview').ariaPressed = canvasOn;
+    if (!frame) { scenery.show(false); return; }
+    scenery.use(viewing.project);
+    Object.assign(frame.style, { width: '1440px', height: '800px' });
+  }
+  // the whole page in sight, above the bottom bar
+  function frameAll() {
+    const stage = $('stage'), w = boarded.offsetWidth, h = boarded.offsetHeight;
+    const z = Math.max(0.05, Math.min(1, (stage.clientWidth - 32) / w, (stage.clientHeight - 90) / h));
+    Object.assign(looks[0], { z, x: (stage.clientWidth - w * z) / 2, y: Math.max(16, (stage.clientHeight - 70 - h * z) / 2) });
+    place();
+  }
+  $('canvasview').onclick = () => {
+    canvasOn = !canvasOn;
+    store.setItem('hub-canvas', canvasOn ? 'on' : 'off');
+    forget();
+    open(viewing, onscreen);
+  };
+  new MutationObserver(() => { if (boarded) { lay(boarded); place(); } }).observe(document.documentElement, { attributeFilter: ['data-theme'] });
   const zoomed = store.getItem('hub-zoom');
   $('zoom').value = [...$('zoom').options].some((o) => o.value === zoomed) ? zoomed : 'auto';
   const sized = () => {
@@ -474,6 +524,7 @@ start().then((data) => {
     if (comparing) { panes().forEach(fit); place(); return; }
     const frame = stage.querySelector('iframe');
     const choice = $('zoom').value;
+    if (boarded) { stage.classList.remove('full'); if (!touched) frameAll(); else place(); return; }
     stage.classList.toggle('full', choice !== 'fit');
     if (!frame) return;
     if (choice === 'fit') { frame.style.cssText = ''; place(); return; }
@@ -510,20 +561,27 @@ start().then((data) => {
     $('sync').hidden = !comparing;
     $('sync').ariaPressed = synced;
     panes().forEach((x, i) => x.classList.toggle('chosen', synced || i === pick));
+    if (boarded) scenery.paint(looks[0]);
   }
   const choose = (i) => { if (comparing && i >= 0 && pick !== i) { pick = i; place(); } };
   // zoom about a point of the surface, so what is under the pointer stays there
   function zoomBy(factor, px, py) {
+    touched = true;
     targets().forEach((i) => {
       const v = looks[i], box = surfaces()[i];
-      const next = Math.max(0.25, Math.min(4, v.z * factor));
+      const next = Math.max(boarded ? 0.05 : 0.25, Math.min(4, v.z * factor));
       const x = px ?? (box?.clientWidth || 0) / 2, y = py ?? (box?.clientHeight || 0) / 2;
       Object.assign(v, { x: x - (x - v.x) * (next / v.z), y: y - (y - v.y) * (next / v.z), z: next });
     });
     place();
   }
-  const moveBy = (dx, dy) => { targets().forEach((i) => { looks[i].x += dx; looks[i].y += dy; }); place(); };
-  const rest = () => { targets().forEach((i) => Object.assign(looks[i], { z: 1, x: 0, y: 0 })); place(); };
+  const moveBy = (dx, dy) => { touched = true; targets().forEach((i) => { looks[i].x += dx; looks[i].y += dy; }); place(); };
+  const rest = () => {
+    touched = false;
+    if (boarded) { frameAll(); return; }
+    targets().forEach((i) => Object.assign(looks[i], { z: 1, x: 0, y: 0 }));
+    place();
+  };
   // a mouse wheel moves in big steps and a trackpad in small ones: cap one step so neither jumps
   const magnify = (dy) => Math.exp(-Math.max(-40, Math.min(40, dy)) * 0.01);
   function wheel(e, i) {
@@ -533,18 +591,19 @@ start().then((data) => {
     if (e.ctrlKey || e.metaKey) zoomBy(magnify(e.deltaY), e.clientX - r.left, e.clientY - r.top);
     else moveBy(-e.deltaX, -e.deltaY);
   }
+  function drag(node, e) {
+    e.preventDefault();
+    node.setPointerCapture(e.pointerId);
+    node.classList.add('held');
+    let lx = e.clientX, ly = e.clientY;
+    node.onpointermove = (m) => { moveBy(m.clientX - lx, m.clientY - ly); lx = m.clientX; ly = m.clientY; };
+    node.onpointerup = node.onpointercancel = () => { node.onpointermove = null; node.classList.remove('held'); };
+  }
+  // the bare canvas is dragged without the hand
+  $('stage').addEventListener('pointerdown', (e) => { if (boarded && e.target === $('stage') && e.button <= 1) drag($('stage'), e); });
   function sheet(i) {
     const node = el('div', { className: 'grab' });
-    node.onpointerdown = (e) => {
-      if (e.button > 1) return;
-      e.preventDefault();
-      choose(i);
-      node.setPointerCapture(e.pointerId);
-      node.classList.add('held');
-      let lx = e.clientX, ly = e.clientY;
-      node.onpointermove = (m) => { moveBy(m.clientX - lx, m.clientY - ly); lx = m.clientX; ly = m.clientY; };
-      node.onpointerup = node.onpointercancel = () => { node.onpointermove = null; node.classList.remove('held'); };
-    };
+    node.onpointerdown = (e) => { if (e.button <= 1) { choose(i); drag(node, e); } };
     node.onpointerenter = () => choose(i);
     node.addEventListener('wheel', (e) => { e.stopPropagation(); wheel(e, i); }, { passive: false });
     node.ondblclick = rest;
@@ -559,8 +618,9 @@ start().then((data) => {
     surfaces().forEach((surface, i) => surface.append(sheet(i)));
   }
   const borrow = (down) => { if (spaced !== down) { spaced = down; arm(); place(); } };
-  const holding = () => { tool = !tool; arm(); place(); };
+  const holding = () => { tool = !tool; if (tool) talk.stopPointing(); arm(); place(); };
   $('hand').onclick = holding;
+  dropHand = () => { if (tool) holding(); };
   $('zin').onclick = () => zoomBy(1.25);
   $('zout').onclick = () => zoomBy(1 / 1.25);
   $('zreset').onclick = rest;
@@ -585,7 +645,7 @@ start().then((data) => {
   addEventListener('keyup', (e) => { if (e.key === ' ') borrow(false); });
   addEventListener('blur', () => { if (!$('stage').contains(document.activeElement)) borrow(false); });
   // ⌘/Ctrl-scroll over the stage around the pages: zoom the view, never the whole app
-  $('stage').addEventListener('wheel', (e) => { if (viewing && (e.ctrlKey || e.metaKey)) wheel(e, chosen()); }, { passive: false });
+  $('stage').addEventListener('wheel', (e) => { if (viewing && (boarded || e.ctrlKey || e.metaKey)) wheel(e, chosen()); }, { passive: false });
   // the same gestures from inside a page
   addEventListener('message', (e) => {
     const msg = e.data?.csLabs;
@@ -593,9 +653,22 @@ start().then((data) => {
     const frame = [...$('stage').querySelectorAll('iframe')].find((f) => f.contentWindow === e.source);
     if (!frame) return;
     if (comparing) choose(panes().findIndex((x) => x.contains(frame)));
-    if (msg.type === 'space') borrow(!!msg.down);
+    if (msg.type === 'picked') talk.picked({ ...msg.pick, commit: (comparing ? frame.closest('.body')?.parentElement.querySelector('select')?.value : onscreen) || undefined });
+    else if (msg.type === 'pickend') talk.stopPointing();
+    else if (msg.type === 'space') borrow(!!msg.down);
     else if (msg.type === 'key') shortcut(String(msg.key));
-    else if (msg.type === 'pan') { if (moved(looks[chosen()])) moveBy(-Number(msg.dx) || 0, -Number(msg.dy) || 0); }
+    else if (msg.type === 'size' && frame === boarded) {
+      Object.assign(frame.style, { width: `${Number(msg.w) || 1440}px`, height: `${Number(msg.h) || 800}px` });
+      frame.classList.add('ready');
+      if (!touched) frameAll(); else place();
+    } else if (msg.type === 'noboard' && frame === boarded) {
+      board(null);
+      $('canvasview').hidden = true;
+      frame.style.cssText = '';
+      frame.classList.add('ready');
+      forget();
+      sized();
+    } else if (msg.type === 'pan') { if (boarded || moved(looks[chosen()])) moveBy(-Number(msg.dx) || 0, -Number(msg.dy) || 0); }
     else if (msg.type === 'zoom') {
       const box = surfaces()[chosen()].getBoundingClientRect(), r = frame.getBoundingClientRect();
       const k = frame.clientWidth ? r.width / frame.clientWidth : 1; // the page's pixels, as drawn
@@ -659,6 +732,7 @@ start().then((data) => {
     comparing = on;
     $('compare').ariaPressed = on;
     $('zoom').hidden = on;
+    if (on) { board(null); $('canvasview').hidden = true; }
     forget();
     $('sync').hidden = !on;
     if (!on) $('stage').classList.remove('compare');
@@ -737,6 +811,7 @@ start().then((data) => {
 
   function screen(p) {
     viewing = p;
+    touched = false;
     comparison(false);
     place();
     document.querySelector('body > aside').hidden = document.querySelector('main').hidden = !!p;
@@ -758,6 +833,7 @@ start().then((data) => {
     step($('prev'), order[at - 1], 'Previous');
     step($('next'), order[at + 1], 'Next');
     $('stage').scrollTop = 0;
+    talk.at(p.project, p);
     versions(p);
     open(p, '');
   }
@@ -769,7 +845,7 @@ start().then((data) => {
   let stale = false;
   updated = (paths) => {
     const p = viewing;
-    if (!p) { if (editingGoal) stale = true; else location.reload(); return; }
+    if (!p) { if (editingGoal || talk.typing()) stale = true; else location.reload(); return; }
     const file = `${p.project.root}/${p.path}`, commit = `${p.project.root}/.git/logs/HEAD`;
     if (paths.some((x) => x !== file && x !== commit)) stale = true;
     if (paths.includes(commit)) versions(p);

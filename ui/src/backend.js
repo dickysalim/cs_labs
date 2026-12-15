@@ -28,6 +28,7 @@ function server() {
       frame.sandbox = 'allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads';
       frame.src = `${pagesAt}/p/${page.project.id}/${hash ? `@${hash}/` : ''}${page.path}?bare`;
     },
+    chat: (p, who) => json(`/api/chat?project=${id(p)}&who=${encodeURIComponent(who)}`),
     change: (p, what, value) => send(`/api/${what}/${id(p)}`, 'POST', JSON.stringify(value)),
     addProject: (path) => send('/api/add-project', 'POST', JSON.stringify({ path })),
     upload: (p, file, name) => send(`/api/file/${id(p)}/${encodeURIComponent(name)}`, 'PUT', file).then((a) => a.name),
@@ -67,6 +68,7 @@ function app(desktop) {
       call({ op: 'page', project: page.project.id, path: page.path, hash }).then(({ html }) => { frame.srcdoc = html; })
         .catch((error) => { frame.srcdoc = `<p style="font:15px system-ui;padding:24px">This page could not be opened: ${error.message.replace(/[<>&]/g, '')}</p>`; });
     },
+    chat: (p, who) => call({ op: 'chat', project: p.id, who }),
     change: (p, what, value) => call({ op: 'change', project: p.id, what, value }),
     addProject: (folder) => call({ op: 'add', path: folder }),
     upload: async (p, file, name) => {

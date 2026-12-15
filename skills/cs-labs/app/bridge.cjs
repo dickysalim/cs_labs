@@ -7,6 +7,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 const hub = require('./server.cjs');
+const talk = require('./chat.cjs');
 
 // answers hold page text, so they go to the system's temporary folder, closed to other users
 const ANSWERS = path.join(os.tmpdir(), `cs-labs-${process.getuid ? process.getuid() : 'user'}`);
@@ -97,6 +98,7 @@ const ops = {
     return { html: bundle(p, rel, hash) };
   },
   change: ({ project: id, what, value }) => hub.change(project(id), what, value),
+  chat: ({ project: id, who }) => talk.chat(project(id).root, who),
   // the app has written the bytes to reference/.upload-…; give the file its name
   adopt: ({ project: id, part, name }) => {
     const dir = hub.refDir(project(id));

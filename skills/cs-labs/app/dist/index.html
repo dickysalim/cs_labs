@@ -7,8 +7,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' role='img' aria-label='CS Labs'%3E%3Crect width='64' height='64' rx='16' fill='%233a46d6'/%3E%3Cpath fill='%23fff' d='M25 12h14a2.5 2.5 0 0 1 0 5h-1v9.6l11.6 19.2c2.3 3.8-.4 8.2-4.6 8.2H19c-4.2 0-6.9-4.4-4.6-8.2L26 26.600V17h-1a2.5 2.5 0 0 1 0-5z'/%3E%3Crect x='20' y='39' width='11' height='10' rx='2.5' fill='%23b9bef3'/%3E%3Crect x='33' y='39' width='11' height='10' rx='2.5' fill='%23ffb648'/%3E%3Ccircle cx='34' cy='31' r='2.5' fill='%23ffb648'/%3E%3C/svg%3E">
 <meta name="claude:search" content="A gallery of HTML design iterations, grouped by project and section, with thumbnails, search, grid and list views, version history and light or dark mode.">
 <script>{ let saved; try { saved = localStorage.getItem('hub-theme'); } catch {} document.documentElement.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }</script>
-  <script type="module" crossorigin src="/_hub/index-CQBl6Rv4.js"></script>
-  <link rel="stylesheet" crossorigin href="/_hub/index-Dho5JiLC.css">
+  <script type="module" crossorigin src="/_hub/index-CR7S9lhu.js"></script>
+  <link rel="stylesheet" crossorigin href="/_hub/index-D3rKCthZ.css">
 </head>
 <body>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
@@ -32,6 +32,7 @@
     <div class="seg" id="sort" role="group" aria-label="Sort"><i></i><button type="button" data-sort="new">Newest</button><button type="button" data-sort="edited">Edited</button><button type="button" data-sort="old">Oldest</button></div>
     <select class="size" id="size" aria-label="Thumbnail size" title="Thumbnail size"><option value="220">Small</option><option value="290">Medium</option><option value="380">Large</option></select>
     <div class="seg" id="view" role="group" aria-label="View"><i></i><button type="button" data-view="grid" aria-label="Grid view" title="Grid view"><span data-icon="grid"></span></button><button type="button" data-view="list" aria-label="List view" title="List view"><span data-icon="rows"></span></button></div>
+    <button class="btn chat-toggle" type="button" aria-controls="chat" aria-expanded="false" hidden>Chat</button>
     <button class="btn icon theme" type="button"></button>
   </header>
   <p class="note" id="warn" role="alert" hidden></p>
@@ -49,16 +50,25 @@
     <select class="size" id="zoom" aria-label="Page zoom" title="Page zoom"><option value="auto">Auto zoom</option><option value="100">100%</option><option value="125">125%</option><option value="150">150%</option><option value="175">175%</option><option value="fit">Fit screen</option></select>
     <button class="btn" id="compare" type="button" aria-pressed="false" hidden>Compare</button>
     <button class="btn" id="htoggle" type="button" aria-controls="panel" aria-expanded="false"><span data-icon="history"></span>History<small id="hcount"></small></button>
+    <button class="btn chat-toggle" type="button" aria-controls="chat" aria-expanded="false" hidden>Chat</button>
     <button class="btn icon theme" type="button"></button>
   </header>
   <div class="work">
     <div class="stage" id="stage"></div>
     <div class="nav-tools" id="navtools" role="group" aria-label="Look around">
       <button type="button" id="sync" aria-pressed="false" title="Move and zoom both sides together" hidden>Sync</button>
+      <button type="button" data-pick="element" aria-pressed="false" title="Select: click an element to send it with your message">Select</button>
+      <button type="button" data-pick="free" aria-pressed="false" title="Free form: draw around any area to send it with your message">Free form</button>
       <button type="button" id="hand" aria-pressed="false" title="Hand: drag to move (H, or hold Space)">Hand</button>
       <button type="button" id="zout" title="Zoom out (-, or ⌘/Ctrl-scroll)" aria-label="Zoom out">&minus;</button>
       <button type="button" id="zreset" title="Back to fit (0)">100%</button>
       <button type="button" id="zin" title="Zoom in (+, or ⌘/Ctrl-scroll)" aria-label="Zoom in">+</button>
+      <button type="button" id="canvasview" aria-pressed="true" title="Canvas: the whole page on one surface. Off: the page in a window" hidden>Canvas</button>
+      <button type="button" id="bg" aria-expanded="false" aria-controls="bgmenu" title="Canvas background" hidden>Background</button>
+    </div>
+    <div class="bgmenu" id="bgmenu" role="group" aria-label="Canvas background" hidden>
+      <div><button type="button" data-pattern="dots">Dots</button><button type="button" data-pattern="grid">Grid</button><button type="button" data-pattern="plain">Plain</button></div>
+      <div><button type="button" data-color="" title="Follow light or dark mode">Auto</button><button type="button" data-color="#ffffff" style="background:#ffffff" aria-label="White" title="White"></button><button type="button" data-color="#f4f2ef" style="background:#f4f2ef" aria-label="Paper" title="Paper"></button><button type="button" data-color="#e6ebf7" style="background:#e6ebf7" aria-label="Mist" title="Mist"></button><button type="button" data-color="#2b2d36" style="background:#2b2d36" aria-label="Slate" title="Slate"></button><button type="button" data-color="#101116" style="background:#101116" aria-label="Black" title="Black"></button><input type="color" aria-label="Any colour" title="Any colour"></div>
     </div>
     <aside class="panel" id="panel" aria-label="History">
       <div>

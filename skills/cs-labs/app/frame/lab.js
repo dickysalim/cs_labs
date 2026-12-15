@@ -35,7 +35,16 @@
     if (!narrow && Math.min(wanted, across) < MIN) console.warn(`lab: section does not fit at ${innerWidth}x${innerHeight}. Move some of it to a new section.`);
   }
 
-  const run = () => document.querySelectorAll('.lab-screen').forEach(fit);
+  // on the app's canvas nothing is shrunk, and a caption is no wider than its mockup
+  function whole(screen) {
+    for (const d of screen.querySelectorAll('.lab-row .lab-device')) {
+      const item = d.closest('.lab-item');
+      d.style.zoom = 1;
+      if (item && item !== d) item.style.width = `${d.offsetWidth}px`;
+    }
+    screen.dataset.labScale = '1.00';
+  }
+  const run = () => document.querySelectorAll('.lab-screen').forEach(document.documentElement.hasAttribute('data-lab-board') ? whole : fit);
   let frame;
   addEventListener('resize', () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(run); });
   document.fonts?.ready.then(run);

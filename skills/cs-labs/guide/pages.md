@@ -5,9 +5,9 @@ For every HTML page made in CS Labs, in any project. Be as creative as you like 
 ## Rules
 
 1. **Same margins everywhere:** 24px top, 32px sides, 24px bottom, on every section.
-2. **One section, one screen.** A page gets between 1000×600 (small laptop, History open) and 1600×900. Design for the smallest, then check the large one.
+2. **One section, one screen.** A page with mockups is shown whole on the canvas (see below), and one screen at a time when the user turns the canvas off or compares rounds. That window is between 1000×600 (small laptop, History open) and 1600×900. Design for the smallest, then check the large one.
 3. **Nothing cropped.** No mockup, specimen or text cut off by the bottom edge, and no sideways scrolling.
-4. **Does not fit? Make a next section** with its own heading. Do not shrink text until it is hard to read, and do not stack scroll areas inside the page.
+4. **Does not fit? Make a next section** with its own heading; on the canvas it is the next row. Do not shrink text until it is hard to read, and do not stack scroll areas inside the page.
 5. **Mockups keep their real size** in CSS and are scaled to fit as one piece, never below 55%. Four 375×780 phones in a row is the usual limit.
 6. **Title and controls sit at the top** of the section, never below the fold.
 7. **No hanging words.** Wrapped text must not leave one word or a short phrase alone on a line, in bubbles, headings, buttons or captions. The frame balances lines; also break between sentences with `<br>`, or shorten the text. Pages without the frame set `text-wrap: balance` themselves.
@@ -23,6 +23,19 @@ Every page is shown as if a front end engineer is presenting work to a client: c
 - **Little on the page**: a title, one line saying what to look at, the screens, and a caption of a few words under each name. At most four phones, or one tablet or desktop, per section.
 - **No working notes on the page** (where it was drawn from, commits, how it was built). Those go in `lab:summary` or the reply.
 - No extra legends, badges, arrows or explanation boxes unless the user asks.
+
+## The canvas
+
+CS Labs lays a page with mockups out whole on an endless canvas: every section at once, one under the other, mockups at their real size. The user moves and zooms around it, and picks its background (dots, grid or plain, any colour). There is nothing to add to a page for this; build it so it can be laid out:
+
+- **Use the frame**: `/_lab/lab.css`, `/_lab/lab.js`, and each mockup in `.lab-device` inside `.lab-row`. Only such pages go on the canvas.
+- **All alternatives on the one page**, side by side. One `lab-screen` is one row: group a row by what is being compared (a step, a platform, a variant family), give it a heading, and stack the rows.
+- **Real, fixed sizes.** No `vw`, `vh`, `%` of the window, `min-height:100vh`, `position:fixed` or layout measured from the window: on the canvas there is no window.
+- **No scrolling inside the page.** A long screen is shown as several devices, one per scroll position, or one taller frame.
+- **Leave the background to the user.** No background on `html` or `body`; it is removed on the canvas. What needs a colour behind it sits in its own card, device or section.
+- **Words outside a device use the frame's classes** (`lab-head`, the caption block of `lab-item`), which stay readable on a dark canvas. Other loose text gets a background of its own.
+
+`canvas.json` in the lab holds the background the user picked. It is theirs: do not change it unless asked, and commit it with your next round.
 
 ## Any kind of page
 
@@ -86,6 +99,7 @@ A project is a lab folder with its own git, added to CS Labs; how to start one i
 | `generated_assets/` | Generated pictures and other files, flat, never in sub-folders. Folders shown in CS Labs exist only in `generated_assets/generated_assets_config.json` (`folders`: names; `files`: `{"name.png": {"folder": "13 Login"}}`; `links`). Read it and add to it: the user arranges it too. The files stay out of git. Copy a chosen file into `shared/` before a page uses it |
 | `briefs/` | Build briefs for the agents of the code repositories |
 | `sidebar.json` | The user's sections of Concerns, and their own names for concerns (`names`: name in `lab:concern` to name shown). Set by the user in CS Labs; do not change it. When the user says a shown name, look it up here |
+| `canvas.json` | The canvas background the user picked in CS Labs: `{ "pattern": "dots", "color": "#101116" }` |
 | `goals.json` | Each concern's goal, `{ "<name in lab:concern>": "<why its pages are made and iterated>" }`. The user edits it in CS Labs |
 | `project.json` | Fields in `format.md` |
 

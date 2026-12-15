@@ -235,10 +235,23 @@ button.surface { appearance: none; }
 @media (max-width: 760px) { .stage.compare { flex-direction: column; } }
 
 .stage.looking { overflow: hidden; }
+/* the canvas: the page lies whole on it, see canvasbg.js */
+.stage.board { overflow: hidden; touch-action: none; cursor: grab; --dot: oklch(0 0 0 / 0.16); background: var(--canvas, var(--panel)); background-size: var(--step, 24px) var(--step, 24px); background-position: var(--at-x, 0) var(--at-y, 0); }
+.stage.board[data-ink=dark] { --dot: oklch(1 0 0 / 0.14); }
+.stage.board.held { cursor: grabbing; }
+.stage.board[data-pattern=dots] { background-image: radial-gradient(circle, var(--dot) 1.2px, transparent 1.7px); }
+.stage.board[data-pattern=grid] { background-image: linear-gradient(var(--dot) 1px, transparent 1px), linear-gradient(90deg, var(--dot) 1px, transparent 1px); }
+.stage.board iframe { position: absolute; top: 0; left: 0; transform-origin: 0 0; background: transparent; color-scheme: light; cursor: auto; }
+.bgmenu { position: absolute; z-index: 4; left: 50%; bottom: 74px; translate: -50% 0; display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--high); }
+.bgmenu[hidden] { display: none; }
+.bgmenu > div { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.bgmenu button { height: 28px; min-width: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.bgmenu button[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bgmenu input { width: 36px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; }
 .grab { position: absolute; inset: 0; z-index: 2; cursor: grab; touch-action: none; }
 .grab.held { cursor: grabbing; }
 .nav-tools { position: absolute; z-index: 3; left: 50%; bottom: 26px; translate: -50% 0; display: flex; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--high); }
-.nav-tools button { min-width: 36px; height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.nav-tools button { white-space: nowrap; min-width: 36px; height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
 .nav-tools button:hover { background: var(--sunk); }
 .nav-tools button[aria-pressed=true] { background: var(--soft); color: var(--accent); }
 .nav-tools button[hidden] { display: none; }
@@ -339,3 +352,74 @@ dialog.add div { display: flex; justify-content: flex-end; gap: 8px; }
 .goal form { grid-column: 2 / -1; display: grid; gap: 8px; }
 .goal form div { display: flex; gap: 8px; }
 .goal textarea { width: 100%; min-height: 76px; resize: vertical; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; }
+
+.chat-toggle[hidden] { display: none; }
+.chat-toggle[aria-expanded=true] { background: var(--soft); border-color: var(--accent); color: var(--accent); }
+.chat-toggle.unread::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+#chat { position: fixed; z-index: 20; box-sizing: border-box; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: var(--high); }
+#chat[hidden] { display: none; }
+#chat header .stop { margin-left: auto; margin-right: 6px; font-size: 12px; }
+#chat header .stop[hidden] + button { margin-left: auto; }
+#chat header { cursor: move; touch-action: none; user-select: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 0 16px; }
+#chat .state { margin: 2px 16px 0; min-height: 36px; color: var(--muted); font-size: 12px; text-wrap: pretty; }
+#chat .state.on { color: var(--accent); }
+#chat ol.log, #chat > ol { flex: 1; min-height: 0; margin: 0; padding: 8px 16px 12px; overflow-y: auto; overflow-x: hidden; list-style: none; display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#chat > ol > li { flex: none; min-width: 0; }
+/* messages sit at the bottom and push the older ones up */
+#chat > ol > li:first-child { margin-top: auto; }
+#chat li.new { animation: said 0.25s var(--out); }
+@keyframes said { from { opacity: 0; translate: 0 10px; } }
+@media (prefers-reduced-motion: reduce) { #chat li.new, #chat .working i { animation: none; } }
+#chat li small { display: block; margin-bottom: 2px; color: var(--muted); font-size: 11px; }
+#chat li.mine { align-self: flex-end; max-width: 85%; }
+#chat li.mine .text { padding: 8px 12px; border-radius: 16px; background: var(--soft); }
+#chat li.mine p { white-space: pre-wrap; }
+#chat li.recap .text { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+#chat .text { overflow-wrap: anywhere; line-height: 1.55; }
+#chat .text > * { margin: 0; }
+#chat .text > * + * { margin-top: 8px; }
+#chat .text h4 { font-size: 14px; }
+#chat .text ul, #chat .text ol { padding-left: 20px; }
+#chat .text code { padding: 1px 5px; border-radius: 5px; background: var(--sunk); font: 12px ui-monospace, monospace; }
+#chat .text pre { padding: 10px; overflow-x: auto; border-radius: 10px; background: var(--sunk); }
+#chat .text pre code { padding: 0; background: none; }
+#chat .text blockquote { padding-left: 10px; border-left: 2px solid var(--line); color: var(--muted); white-space: pre-wrap; }
+#chat .text a { color: var(--accent); }
+#chat .wide { overflow-x: auto; }
+#chat table { border-collapse: collapse; font-size: 12px; }
+#chat th, #chat td { padding: 4px 8px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+#chat .did { color: var(--muted); font-size: 12px; }
+#chat .did summary { cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#chat .did p { margin: 4px 0 0 14px; overflow-wrap: anywhere; }
+#chat .working { display: flex; gap: 4px; }
+#chat .working i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: busy 1s infinite alternate; }
+#chat .working i:nth-child(2) { animation-delay: 0.2s; }
+#chat .working i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes busy { to { opacity: 0.25; } }
+#chat form { display: grid; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid var(--line); }
+#chat form p { margin: 0; color: var(--muted); font-size: 12px; }
+#chat textarea { width: 100%; box-sizing: border-box; resize: none; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+#chat .foot { display: flex; justify-content: space-between; gap: 8px; }
+#chat .foot > :last-child { margin-left: auto; }
+#chat .picks { display: flex; flex-wrap: wrap; gap: 6px; max-height: 76px; overflow-y: auto; }
+#chat .picks[hidden] { display: none; }
+#chat .picks span { display: flex; align-items: center; gap: 6px; max-width: 100%; padding: 2px 4px 2px 6px; border: 1px solid var(--accent); border-radius: 8px; font-size: 12px; }
+#chat .picks b { color: var(--accent); }
+#chat .picks i { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-style: normal; }
+#chat .picks button { border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+#chat li .pointed { color: var(--accent); overflow-wrap: anywhere; }
+#chat .who { display: flex; flex-wrap: wrap; gap: 6px; }
+#chat .who[hidden] { display: none; }
+#chat .who button { justify-self: start; }
+#chat .who .away { opacity: 0.55; }
+#chat .grip { position: absolute; z-index: 1; touch-action: none; }
+#chat .grip.n, #chat .grip.s { left: 14px; right: 14px; height: 8px; cursor: ns-resize; }
+#chat .grip.e, #chat .grip.w { top: 14px; bottom: 14px; width: 8px; cursor: ew-resize; }
+#chat .grip.ne, #chat .grip.nw, #chat .grip.se, #chat .grip.sw { width: 16px; height: 16px; }
+#chat .grip.ne, #chat .grip.sw { cursor: nesw-resize; }
+#chat .grip.nw, #chat .grip.se { cursor: nwse-resize; }
+#chat .grip[class*=" n"] { top: -4px; }
+#chat .grip[class*=" s"] { bottom: -4px; }
+#chat .grip[class$=w] { left: -4px; }
+#chat .grip[class$=e] { right: -4px; }
+#chat .grip.se::after { content: ""; position: absolute; right: 8px; bottom: 8px; width: 6px; height: 6px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; }

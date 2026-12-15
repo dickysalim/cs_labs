@@ -25,6 +25,7 @@ app_front_end_lab/            the project folder
   principles.md               rules to keep following
   parked.md                   parked tasks
   goals.json                  why each concern's pages are made; see pages.md
+  canvas.json                 the canvas background the user picked in CS Labs
   pages/                      lab pages, in any subfolder
   briefs/                     build briefs for the agents of the code repositories
   shared/                     scripts and pictures the pages use

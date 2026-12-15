@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Canvas: a page with mockups is laid out whole on an endless canvas, with a dotted, grid or plain background in any colour, kept per lab. Agents are told how to build pages for it.
+- Chat: write to your agent from inside the app; it answers there while it listens. Several agents can listen, and you pick who gets a message. A Claude session is shown as it runs, and you can stop its listening. Select an element on the page, or draw around an area, and it goes with your message.
 - Agents match generated images to the reference you point to, or the design system.
 - Concern goals: each concern says why its pages exist; edit it in the app, and agents read it first.
 - Final: a page the user calls final is committed with that alternative only, and marked.
