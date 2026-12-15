@@ -361,14 +361,15 @@ dialog.add div { display: flex; justify-content: flex-end; gap: 8px; }
 .tag.final { background: var(--accent); color: var(--on-accent); font-weight: 700; }
 .log .tag, .crumbs .tag { margin-left: 8px; font-size: 12px; vertical-align: 1px; }
 
-.goal { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 12px; margin: 16px 24px 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.goal { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 12px; margin: 16px 24px 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--tint); }
+.goal.none { border-style: dashed; background: none; }
 .goal[hidden] { display: none; }
 .goal b { font-size: 12px; font-weight: 650; line-height: 32px; color: var(--muted); }
 .goal p { margin: 0; align-self: center; max-width: 72ch; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
 .goal p.unset { color: var(--muted); }
 .goal form { grid-column: 2 / -1; display: grid; gap: 8px; }
 .goal form div { display: flex; gap: 8px; }
-.goal textarea { width: 100%; min-height: 76px; resize: vertical; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; }
+.goal textarea { width: 100%; min-height: 76px; resize: vertical; padding: 8px 10px; border: 1px solid var(--accent); border-radius: var(--r-sm); background: var(--sunk); color: var(--text); font: inherit; }
 
 .chat-toggle[hidden] { display: none; }
 .chat-toggle[aria-expanded=true] { background: var(--soft); border-color: var(--accent); color: var(--accent); }
@@ -469,3 +470,54 @@ dialog.add div { display: flex; justify-content: flex-end; gap: 8px; }
 .pw .pw-open:disabled { opacity: 0.4; cursor: default; }
 @media (max-width: 760px) { .pw-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .pw-list { grid-template-columns: minmax(0, 1fr); } }
+
+/* the sidebar: Recents and Waiting for you, the concerns, then the project's own lists */
+.group-label { padding: 10px 10px 2px; color: var(--muted); font-size: var(--fs-small); font-weight: 600; }
+.boards.project { margin-top: 8px; padding-top: 4px; padding-bottom: 0; border-top: 1px solid var(--line); border-bottom: 0; }
+
+/* the bar's filter menus */
+#filters { display: contents; }
+.fm { position: relative; display: inline-flex; }
+.fb { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; cursor: pointer; }
+.fb:hover, .fb.active { border-color: var(--blue); }
+.fb.active { background: var(--wash); }
+.fb .muted, .fpop .muted { color: var(--muted); }
+.fb .caret { color: var(--muted); font-size: 10px; }
+.fpop { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; min-width: 180px; display: flex; flex-direction: column; padding: 4px; border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--raised); box-shadow: var(--high); }
+.fpop button { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 30px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.fpop button:hover { background: var(--line); }
+.fpop button[aria-current=true] { color: var(--blue); }
+.board #filters, .reference #filters { display: none; }
+
+/* page cards and rows (04-1): number top left of the picture, status bottom right, then title, concern, last edit */
+.grid.pages { gap: 16px; padding: 20px 24px; }
+.grid.pages:not(.rows) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+body.docked .grid.pages:not(.rows) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@container panel (max-width: 860px) { .grid.pages:not(.rows) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container panel (max-width: 560px) { .grid.pages:not(.rows) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.card.page { border-radius: 10px; }
+.card.page .surface { padding: 0; gap: 0; border-radius: 10px; border: 1px solid var(--line); background: var(--tint); box-shadow: none; overflow: hidden; }
+.card.page:hover .surface, .card.page:active .surface { transform: none; border-color: var(--blue); box-shadow: none; }
+.card.page .thumb { border-radius: 0; }
+.shot { position: relative; }
+.card.page .num, .card.page .st { position: absolute; z-index: 1; display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border-radius: var(--r-sm); background: rgba(0, 0, 0, 0.62); color: #fff; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.card.page .num { top: 8px; left: 8px; }
+.card.page .num:empty, .card.page .st:empty { display: none; }
+.card.page .st { right: 8px; bottom: 8px; text-transform: capitalize; }
+.dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.dot.open { background: #f5c26b; } .dot.picked { background: #7bb8ff; } .dot.final, .dot.shipped { background: var(--good); }
+.dot.dropped, .dot.superseded { background: #6e6e6e; }
+.card.page .text { padding: 10px 12px 11px; gap: 2px; min-width: 0; }
+.card.page .text b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-body); font-weight: 600; letter-spacing: 0; }
+.cn { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--muted); font-size: var(--fs-small); }
+.cname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cdot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.old { flex: none; padding: 0 6px; border-radius: 4px; background: var(--sunk); font-size: 11px; }
+.card.page time { margin: 0; color: var(--muted); font-size: var(--fs-small); }
+.grid.pages.rows { gap: 6px; }
+.grid.pages.rows .surface { flex-direction: row; align-items: center; gap: 12px; padding: 6px 16px 6px 6px; }
+.grid.pages.rows .num { position: static; flex: none; width: 44px; justify-content: center; background: none; color: var(--muted); }
+.grid.pages.rows .thumb { flex: none; width: 96px; border-radius: var(--r-sm); }
+.grid.pages.rows .text { flex: 1; padding: 0; }
+.grid.pages.rows .st { position: static; flex: none; width: 90px; background: none; color: var(--text); padding: 0; }
+.grid.pages.rows time { flex: none; width: 130px; text-align: right; }
