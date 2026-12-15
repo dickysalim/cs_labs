@@ -5,6 +5,7 @@ import { arrange, concerns } from './sidebar.js';
 import { referenceWindow, leaveReference } from './reference.js';
 import { skillsWindow } from './skills.js';
 import { chatPanel } from './chat.js';
+import { projectsWindow } from './projects.js';
 import { backend, STATIC } from './backend.js';
 
 // Nothing project-specific lives here: every project folder tells the hub its own pages, concerns and notes.
@@ -113,7 +114,7 @@ function dockIcon(desktop) {
 // what the install screen covers cannot be reached by keyboard either
 // a page made before the canvas; the design system is not one of a concern's pages
 const legacy = (p) => !p.canvas && p !== p.project.design;
-const behind = (covered) => document.querySelectorAll('body > aside, body > main').forEach((e) => { e.inert = covered; });
+const behind = (covered) => document.querySelectorAll('body > aside, body > main, #chat, #viewer').forEach((e) => { e.inert = covered; });
 
 // The desktop page needs the installed app and leave to use files. Until it has both, one screen stands in
 // front of everything and says the next step. It first shows only the logo, while the app answers.
@@ -139,7 +140,9 @@ async function blocked({ desktop, state }, screen) {
     } else if (installed) await desktop.install.open?.();
     else await desktop.install.request();
   };
-  const [title, lead, label] = state
+  const [title, lead, label] = state === 'denied'
+    ? ['File access is off', 'CS Labs cannot read your projects. Turn file access on for it, then come back.', 'Open permissions']
+    : state
     ? ['Allow file access', 'CS Labs reads and writes your projects on this computer.', 'Use my files']
     : installed ? ['CS Labs is installed', 'Your projects open in the app.', 'Open app']
       : ['Install CS Labs', 'Your projects live on this computer, so CS Labs runs as an app.', desktop?.install ? 'Install app' : ''];
@@ -173,7 +176,6 @@ async function start() {
     for (const frame of $('stage').querySelectorAll('iframe')) frame.contentWindow?.postMessage({ csLabsPick: { on, keep } }, '*');
   });
   const data = await source.load();
-  barButton('Add project', addProject).classList.add('adds');
   if (source.app) {
     barButton('Refresh', () => location.reload());
     source.watch(data.projects, (paths) => updated(paths));
@@ -286,18 +288,27 @@ start().then((data) => {
   }
   new ResizeObserver(slide).observe($('nav'));
 
-  // the picker: one card per project folder
-  function chooser(project, i) {
-    const latest = [...project.pages].sort(SORTS.edited).find((p) => p.thumb);
-    const img = latest ? el('img', { src: latest.thumb, alt: '', draggable: false }) : el('span', { className: 'blank', textContent: 'No preview' });
-    if (latest) img.onerror = () => img.replaceWith(el('span', { className: 'blank', textContent: 'No preview' }));
-    const parked = project.parked.length;
-    const surface = el('div', { className: 'surface' }, el('div', { className: 'thumb' }, img), el('div', { className: 'text' }, el('b', { textContent: project.name }), el('p', { textContent: `${project.pages.length} pages · ${project.concerns.length} concerns${parked ? ` · ${parked} parked` : ''}` })));
-    // a folder that cannot be opened says why instead of opening
-    if (project.error) surface.querySelector('.text').replaceChildren(el('b', { textContent: project.name }), el('p', { textContent: `Cannot be opened: ${project.error}.` }), el('p', { textContent: project.root }));
-    const link = project.error ? el('div', { className: 'card entry' }, surface) : el('a', { className: 'card', href: project.home.hash }, surface);
-    link.style.setProperty('--i', Math.min(i, 9));
-    return link;
+  // the Open project window, while the address is the project picker: opening goes to the place the project was left at
+  let chooser = null;
+  let lastPlace = ''; // where Cancel goes back to: empty on the first launch
+  const placeOf = (project) => { const kept = store.getItem(`hub-last-${project.id}`); return places.some((s) => s.project === project && s.hash === kept) ? kept : project.home.hash; };
+  function chooseProject() {
+    if (chooser) return;
+    behind(true);
+    chooser = projectsWindow({
+      projects,
+      selected: store.getItem('hub-project'),
+      cancel: lastPlace ? () => { location.hash = lastPlace; } : null,
+      open: (project) => { location.hash = placeOf(project); },
+      add: addProject,
+      day,
+    });
+  }
+  function leaveChoice() {
+    if (!chooser) return;
+    chooser.close();
+    chooser = null;
+    behind(false);
   }
 
   function card(p, i) {
@@ -394,6 +405,7 @@ start().then((data) => {
 
   // enter: 'section' plays the cards in, anything else just swaps them
   function show(enter) {
+    if (current) leaveChoice();
     const q = current ? query() : '';
     const board = (!q || current?.board === 'skills') && current?.board;
     $('search').placeholder = board === 'skills' ? 'Search skills' : 'Search this project';
@@ -419,7 +431,8 @@ start().then((data) => {
       noun = ['project', 'projects'];
       none = 'No project folders yet.';
       $('name').textContent = title || 'CS Labs';
-      $('list').replaceChildren(...shown.map(chooser));
+      $('list').replaceChildren();
+      chooseProject();
     } else if (board) {
       side(current.project);
       $('name').textContent = current.name;
@@ -864,6 +877,7 @@ start().then((data) => {
     if (stale && !all.some((p) => p.hash === location.hash)) return location.reload();
     const page = all.find((p) => p.hash === location.hash);
     if (page) {
+      lastPlace = location.hash;
       // opening: the picture on the card grows into the page
       const from = !viewing && thumbOf(page);
       if (from) from.style.viewTransitionName = 'stage';
@@ -877,6 +891,11 @@ start().then((data) => {
     const left = viewing;
     const moved = next !== current;
     current = next;
+    if (next) {
+      lastPlace = location.hash;
+      store.setItem(`hub-last-${next.project.id}`, next.hash);
+      store.setItem('hub-project', next.project.id);
+    }
     if (moved) { folder = ''; $('search').value = ''; }
     if (!left) {
       if (first || moved) show('section'); else show();

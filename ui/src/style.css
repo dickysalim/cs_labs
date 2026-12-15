@@ -306,12 +306,12 @@ button.surface { appearance: none; }
 }
 
 /* Add project: offered on the project picker only */
-body:not(.picker) .btn.adds { display: none; }
-dialog.add { width: min(460px, 92vw); margin: auto; padding: 22px; border: 0; border-radius: 16px; background: Canvas; color: inherit; box-shadow: var(--high); }
-dialog.add::backdrop { background: oklch(0 0 0 / 0.4); }
+dialog.add { width: min(460px, 92vw); margin: auto; padding: 22px; border: 1px solid var(--edge); border-radius: var(--r-md); background: var(--raised); color: var(--text); box-shadow: var(--high); }
+dialog.add::backdrop { background: rgba(0, 0, 0, 0.55); }
 dialog.add form { display: grid; gap: 10px; }
-dialog.add input { font: inherit; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--soft); background: transparent; color: inherit; }
-dialog.add p { font-size: 14px; }
+dialog.add input { font: inherit; padding: 8px 12px; border-radius: var(--r-sm); border: 1px solid var(--edge); background: var(--sunk); color: inherit; }
+dialog.add input:focus { outline: 0; border-color: var(--blue); }
+dialog.add p { font-size: var(--fs-body); }
 dialog.add p:empty { display: none; }
 dialog.add div { display: flex; justify-content: flex-end; gap: 8px; }
 
@@ -321,16 +321,16 @@ dialog.add div { display: flex; justify-content: flex-end; gap: 8px; }
 /* the install screen: the desktop page before it can reach files */
 #gate { position: fixed; inset: 0; z-index: 50; display: flex; overflow-y: auto; padding: 32px; background: var(--bg); text-align: center; }
 #gate > div { margin: auto; display: flex; flex-direction: column; align-items: center; width: min(420px, 100%); text-wrap: balance; }
-#gate svg { flex: none; filter: drop-shadow(0 12px 20px oklch(0.3 0.12 270 / 0.3)); }
+#gate svg { flex: none; }
 #gate h1 { margin: 22px 0 6px; font-size: 28px; line-height: 1.2; letter-spacing: -0.025em; }
 #gate p { margin: 0; color: var(--muted); font-size: 15px; }
-#gate .primary { margin-top: 24px; min-width: 220px; height: 46px; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 15px; font-weight: 600; box-shadow: var(--high); cursor: pointer; transition: transform 0.2s var(--press), filter 0.15s; }
+#gate .primary { margin-top: 24px; min-width: 220px; height: 46px; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 0.2s var(--press), filter 0.15s; }
 #gate .primary:hover { filter: brightness(1.1); }
 #gate .primary:active { transform: translateY(1px) scale(0.97); }
 #gate .how { margin-top: 24px; color: var(--text); font-weight: 600; }
-#gate ol { display: grid; gap: 2px; width: 100%; margin: 30px 0 0; padding: 6px; border-radius: 14px; background: var(--panel); box-shadow: var(--lift); list-style: none; counter-reset: step; text-align: left; }
+#gate ol { display: grid; gap: 2px; width: 100%; margin: 30px 0 0; padding: 0; list-style: none; counter-reset: step; text-align: left; }
 #gate li { display: flex; align-items: center; gap: 12px; padding: 9px 10px; counter-increment: step; }
-#gate li::before { content: counter(step); flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--soft); color: var(--accent); font-size: 12px; font-weight: 700; }
+#gate li::before { content: counter(step); flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--sunk); color: var(--text); font-size: 12px; font-weight: 600; }
 #gate .other { margin-top: 20px; font-size: 13px; }
 
 /* the Skills list */
@@ -440,3 +440,32 @@ dialog.add div { display: flex; justify-content: flex-end; gap: 8px; }
 #chat .grip[class$=w] { left: -4px; }
 #chat .grip[class$=e] { right: -4px; }
 #chat .grip.se::after { content: ""; position: absolute; right: 8px; bottom: 8px; width: 6px; height: 6px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; }
+
+/* the Open project window: over everything, the chat included */
+.pw { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); }
+.pw.first { background: #1b1b1b; }
+.pw-box { width: min(940px, 94vw); max-height: 94vh; display: flex; flex-direction: column; border-radius: var(--r-md); border: 1px solid var(--edge); background: var(--raised); box-shadow: var(--high); overflow: hidden; }
+.pw-box header { display: flex; align-items: center; gap: 12px; padding: 20px 24px 12px; }
+.pw-box h3 { margin: 0 auto 0 0; font-size: var(--fs-title); font-weight: 650; letter-spacing: -0.01em; }
+.pw button { height: 30px; padding: 0 12px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; white-space: nowrap; cursor: pointer; }
+.pw button:hover { background: var(--line); }
+.pw-ghost, .pw-quiet { border: 1px solid var(--edge) !important; border-radius: 16px !important; }
+.pw-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 8px 24px 20px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.pw-card { border: 2px solid transparent; border-radius: 10px; background: var(--tint); overflow: hidden; cursor: pointer; }
+.pw-card:hover { background: var(--line); }
+.pw-card.sel { border-color: var(--blue); }
+.pw-card.bad { cursor: default; }
+.pw-thumb { aspect-ratio: 16 / 10; display: grid; place-items: center; background: var(--sunk); color: var(--muted); font-size: var(--fs-small); overflow: hidden; }
+.pw-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.pw-meta { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; min-width: 0; }
+.pw-meta b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pw-meta small { color: var(--muted); font-size: var(--fs-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pw-card.bad small { color: #ff8a8a; white-space: normal; }
+.pw-none { grid-column: 1 / -1; margin: 0; padding: 40px 0; text-align: center; color: var(--muted); }
+.pw-box footer { display: flex; align-items: center; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--edge); background: var(--bg); }
+.pw-path { margin-right: auto; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pw .pw-open { padding: 0 22px; border-radius: 16px; background: var(--blue); color: #fff; font-weight: 600; }
+.pw .pw-open:hover { background: #0b86e0; }
+.pw .pw-open:disabled { opacity: 0.4; cursor: default; }
+@media (max-width: 760px) { .pw-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .pw-list { grid-template-columns: minmax(0, 1fr); } }
