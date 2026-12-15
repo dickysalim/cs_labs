@@ -1,35 +1,47 @@
+/* The look of the app is 04-1 (lab page 04_full_assembled). Dark only for now: the old light palette waits under
+   data-theme=light, which nothing sets, until light mode is injected. */
 :root {
+  color-scheme: dark;
+  /* colour */
+  --bg: #2c2c2c; --panel: #2c2c2c; --raised: #333; --sunk: #383838; --tint: #3a3a3a;
+  --line: #444; --edge: #4a4a4a; --text: #f0f0f0; --muted: #a8a8a8;
+  --blue: #0d99ff; --wash: rgba(13, 153, 255, 0.22);
+  --accent: var(--blue); --on-accent: #fff; --soft: var(--wash);
+  --good: #7ee093; --ai: #c3a6ff;
+  /* shape and space */
+  --r-sm: 6px; --r-md: 12px;
+  --side-w: 240px; --dock-w: 290px; --dock: 0px; /* --dock is the room the chat dock takes while it is open */
+  /* type */
+  --font: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --fs-body: 13px; --fs-small: 12px; --fs-title: 20px;
+  --lift: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px -2px rgba(0, 0, 0, 0.35);
+  --high: 0 2px 4px rgba(0, 0, 0, 0.3), 0 24px 60px rgba(0, 0, 0, 0.5);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --press: cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+:root[data-theme=light] {
+  color-scheme: light;
   --bg: oklch(0.875 0.012 270); --panel: oklch(0.915 0.01 270); --sunk: oklch(0.845 0.015 270);
   --line: oklch(0.815 0.016 270); --text: oklch(0.23 0.035 272); --muted: oklch(0.42 0.032 272);
   --accent: oklch(0.45 0.2 270); --on-accent: oklch(0.99 0.005 270); --soft: oklch(0.855 0.045 270);
   --raised: oklch(0.945 0.007 270);
   --lift: 0 1px 2px oklch(0.3 0.06 270 / 0.1), 0 2px 8px -2px oklch(0.3 0.06 270 / 0.08);
   --high: 0 2px 4px oklch(0.3 0.06 270 / 0.08), 0 18px 36px -14px oklch(0.3 0.08 270 / 0.32);
-  --out: cubic-bezier(0.16, 1, 0.3, 1);
-  --press: cubic-bezier(0.3, 1.35, 0.5, 1);
-}
-:root[data-theme=dark] {
-  color-scheme: dark;
-  --bg: oklch(0.165 0.018 272); --panel: oklch(0.222 0.022 272); --sunk: oklch(0.135 0.016 272);
-  --line: oklch(0.31 0.025 272); --text: oklch(0.94 0.008 272); --muted: oklch(0.74 0.025 272);
-  --accent: oklch(0.74 0.13 272); --on-accent: oklch(0.17 0.04 272); --soft: oklch(0.31 0.07 272);
-  --lift: 0 1px 2px oklch(0 0 0 / 0.4), 0 2px 8px -2px oklch(0 0 0 / 0.35);
-  --high: 0 2px 4px oklch(0 0 0 / 0.3), 0 20px 40px -14px oklch(0 0 0 / 0.7);
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--bg); color: var(--text); font: var(--fs-body)/1.45 var(--font); -webkit-font-smoothing: antialiased; }
 [hidden] { display: none !important; }
 ::selection { background: var(--accent); color: var(--on-accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 a, button, select { -webkit-tap-highlight-color: transparent; }
 
-body > aside { position: fixed; inset: 0 auto 0 0; width: 264px; display: flex; flex-direction: column; padding: 18px 14px 14px; }
+body > aside { position: fixed; inset: 0 auto 0 0; width: var(--side-w); display: flex; flex-direction: column; padding: 18px 14px 14px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px 18px; color: inherit; text-decoration: none; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
 .brand rect { transition: transform 0.35s var(--press); }
 
 #nav { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 #nav > * { flex: none; }
-.marker { position: absolute; top: 0; left: 0; border-radius: 10px; background: var(--panel); box-shadow: var(--lift); pointer-events: none; transition: transform 0.32s var(--out), height 0.32s var(--out), opacity 0.2s; }
+.marker { position: absolute; top: 0; left: 0; border-radius: var(--r-sm); background: var(--soft); box-shadow: var(--lift); pointer-events: none; transition: transform 0.32s var(--out), height 0.32s var(--out), opacity 0.2s; }
 .switch, .boards a, .sections a { position: relative; display: flex; align-items: center; gap: 10px; border-radius: 10px; color: var(--muted); text-decoration: none; transition: color 0.15s, transform 0.18s var(--press); }
 .switch { padding: 9px 10px; margin-bottom: 4px; color: var(--text); font-size: 15px; }
 .switch:hover { background: var(--sunk); }
@@ -74,7 +86,11 @@ body > aside { position: fixed; inset: 0 auto 0 0; width: 264px; display: flex; 
 .picker > aside, .picker .search, .picker #sort, .picker #view, .picker #size { display: none; }
 .picker main { margin-left: 0; border-left: 0; }
 
-main { min-height: 100vh; margin: 0 0 0 264px; background: var(--panel); border-left: 1px solid var(--line); }
+main { min-height: 100vh; margin: 0 var(--dock) 0 var(--side-w); background: var(--panel); border-left: 1px solid var(--line); container: panel / inline-size; }
+/* the chat dock (a later phase) lives here: fixed to the right, as wide as --dock-w, and main steps aside by --dock */
+#dock { position: fixed; inset: 0 0 0 auto; z-index: 5; width: var(--dock-w); border-left: 1px solid var(--line); background: var(--bg); }
+body.docked { --dock: var(--dock-w); }
+@container panel (max-width: 860px) { main .bar .search { flex-basis: 100%; order: 9; } }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 24px; }
 main .bar { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); }
 .heading { display: flex; flex: 1 1 200px; align-items: baseline; gap: 10px; min-width: 0; }
@@ -83,7 +99,7 @@ h1 { font-size: 21px; font-weight: 700; } h2 { font-size: 16px; font-weight: 650
 main .heading { flex: 1 0 auto; max-width: 100%; }
 #count { color: var(--muted); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-.search { display: flex; align-items: center; gap: 8px; height: 36px; flex: 0 1 240px; min-width: 150px; padding: 0 10px; border-radius: 10px; background: var(--bg); color: var(--muted); box-shadow: inset 0 1px 2px oklch(0.3 0.06 270 / 0.1); cursor: text; }
+.search { display: flex; align-items: center; gap: 8px; height: 36px; flex: 0 1 240px; min-width: 150px; padding: 0 10px; border-radius: var(--r-sm); background: var(--bg); color: var(--muted); box-shadow: inset 0 1px 2px oklch(0.3 0.06 270 / 0.1); cursor: text; }
 .search:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 .search span { display: flex; }
 .search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; outline: 0; caret-color: var(--accent); }
@@ -91,13 +107,13 @@ main .heading { flex: 1 0 auto; max-width: 100%; }
 kbd { padding: 0 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); font: 12px/18px inherit; }
 .search:focus-within kbd { visibility: hidden; }
 
-.seg { position: relative; display: flex; padding: 3px; border-radius: 10px; background: var(--bg); box-shadow: inset 0 1px 2px oklch(0.3 0.06 270 / 0.1); }
-.seg i { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 8px; background: var(--panel); box-shadow: var(--lift); transition: transform 0.35s var(--press), width 0.35s var(--out); }
+.seg { position: relative; display: flex; padding: 3px; border-radius: var(--r-sm); background: var(--bg); box-shadow: inset 0 1px 2px oklch(0.3 0.06 270 / 0.1); }
+.seg i { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: var(--r-sm); background: var(--sunk); box-shadow: var(--lift); transition: transform 0.35s var(--press), width 0.35s var(--out); }
 :root[data-theme=dark] .seg i { background: var(--line); }
-.seg button { position: relative; height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-weight: 500; cursor: pointer; transition: color 0.2s; }
+.seg button { position: relative; height: 30px; padding: 0 12px; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); font: inherit; font-weight: 500; cursor: pointer; transition: color 0.2s; }
 .seg button[aria-pressed=true] { color: var(--text); }
 
-.btn { height: 36px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); font: inherit; box-shadow: var(--lift); }
+.btn { height: 36px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); color: var(--text); font: inherit; box-shadow: var(--lift); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; text-decoration: none; white-space: nowrap; font-weight: 500; cursor: pointer; transition: transform 0.2s var(--press), box-shadow 0.2s, border-color 0.15s; }
 .btn span { display: flex; }
 .btn.icon { width: 36px; padding: 0; }
@@ -107,7 +123,7 @@ kbd { padding: 0 6px; border: 1px solid var(--line); border-radius: 5px; backgro
 .theme svg { animation: turn 0.5s var(--press); }
 
 .grid { display: grid; gap: 22px; padding: 24px; grid-template-columns: repeat(auto-fill, minmax(min(var(--size, 290px), 100%), 1fr)); }
-.size { height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); font: inherit; font-weight: 500; box-shadow: var(--lift); cursor: pointer; }
+.size { height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); color: var(--text); font: inherit; font-weight: 500; box-shadow: var(--lift); cursor: pointer; }
 .size:hover { border-color: var(--accent); }
 #view button { display: grid; place-items: center; padding: 0 9px; }
 #view span { display: flex; }

@@ -6,9 +6,9 @@
 <title>CS Labs</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' role='img' aria-label='CS Labs'%3E%3Crect width='64' height='64' rx='16' fill='%233a46d6'/%3E%3Cpath fill='%23fff' d='M25 12h14a2.5 2.5 0 0 1 0 5h-1v9.6l11.6 19.2c2.3 3.8-.4 8.2-4.6 8.2H19c-4.2 0-6.9-4.4-4.6-8.2L26 26.600V17h-1a2.5 2.5 0 0 1 0-5z'/%3E%3Crect x='20' y='39' width='11' height='10' rx='2.5' fill='%23b9bef3'/%3E%3Crect x='33' y='39' width='11' height='10' rx='2.5' fill='%23ffb648'/%3E%3Ccircle cx='34' cy='31' r='2.5' fill='%23ffb648'/%3E%3C/svg%3E">
 <meta name="claude:search" content="A gallery of HTML design iterations, grouped by project and section, with thumbnails, search, grid and list views, version history and light or dark mode.">
-<script>{ let saved; try { saved = localStorage.getItem('hub-theme'); } catch {} document.documentElement.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }</script>
-  <script type="module" crossorigin src="/_hub/index-Dp96pHgU.js"></script>
-  <link rel="stylesheet" crossorigin href="/_hub/index-Bb5DBzPX.css">
+<script>document.documentElement.dataset.theme = 'dark';</script>
+  <script type="module" crossorigin src="/_hub/index-Byo4tdc3.js"></script>
+  <link rel="stylesheet" crossorigin href="/_hub/index-DFtH4wQ-.css">
 </head>
 <body>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
@@ -33,7 +33,6 @@
     <select class="size" id="size" aria-label="Thumbnail size" title="Thumbnail size"><option value="220">Small</option><option value="290">Medium</option><option value="380">Large</option></select>
     <div class="seg" id="view" role="group" aria-label="View"><i></i><button type="button" data-view="grid" aria-label="Grid view" title="Grid view"><span data-icon="grid"></span></button><button type="button" data-view="list" aria-label="List view" title="List view"><span data-icon="rows"></span></button></div>
     <button class="btn chat-toggle" type="button" aria-controls="chat" aria-expanded="false" hidden>Chat</button>
-    <button class="btn icon theme" type="button"></button>
   </header>
   <p class="note" id="warn" role="alert" hidden></p>
   <section class="goal" id="goal" aria-label="Goal of this concern" hidden></section>
@@ -51,7 +50,6 @@
     <button class="btn" id="compare" type="button" aria-pressed="false" hidden>Compare</button>
     <button class="btn" id="htoggle" type="button" aria-controls="panel" aria-expanded="false"><span data-icon="history"></span>History<small id="hcount"></small></button>
     <button class="btn chat-toggle" type="button" aria-controls="chat" aria-expanded="false" hidden>Chat</button>
-    <button class="btn icon theme" type="button"></button>
   </header>
   <div class="work">
     <div class="stage" id="stage"></div>
@@ -79,5 +77,6 @@
     </aside>
   </div>
 </section>
+<div id="dock" hidden></div>
 </body>
 </html>
