@@ -1,5 +1,8 @@
 // The Reference window: any file, shown as thumbnails and arranged into folders. On disk the files stay one
 // flat pile in <project>/reference/; the folders exist only in reference_config.json.
+// As Assets it is both piles in one view: `assets` says how a file is kept (see main.js). A file the agent made
+// (src 'ai') can be looked at, opened and downloaded, never moved, renamed or deleted from here.
+import { filterMenu } from './menu.js';
 const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const KINDS = { image: /\.(png|jpe?g|gif|webp|avif|svg)$/i, video: /\.(mp4|m4v|mov|webm)$/i, audio: /\.(mp3|wav|m4a|aac|ogg|flac)$/i, text: /\.(md|txt|csv|json|js|ts|css|html)$/i, pdf: /\.pdf$/i };
 const kindOf = (name) => Object.keys(KINDS).find((k) => KINDS[k].test(name)) || 'other';
@@ -10,15 +13,16 @@ const sizeOf = (n) => (n < 1e6 ? `${Math.max(1, Math.round(n / 1e3))} KB` : `${(
 let picked = new Set(), pickedIn = '';
 let unlisten = () => {};
 
-export function referenceWindow({ list, bar, note, project, pageOf, source, folder, go, redraw }) {
+export function referenceWindow({ list, bar, note, project, pageOf, source, folder, go, redraw, assets }) {
   const ref = project.reference;
   const edit = true;
   const say = (text) => { note.textContent = text; note.hidden = !text; };
   const fail = (error) => say(`Not saved: ${error.message}`);
   const save = () => {
     const files = Object.fromEntries(ref.files.filter((f) => f.folder).map((f) => [f.name, { folder: f.folder }]));
+    const kept = assets ? assets.persist(ref) : source.change(project, 'reference', { folders: ref.folders, files, links: ref.links });
     redraw();
-    source.change(project, 'reference', { folders: ref.folders, files, links: ref.links }).catch(fail);
+    kept.catch(fail);
   };
 
   async function upload(files, into) {
@@ -38,7 +42,8 @@ export function referenceWindow({ list, bar, note, project, pageOf, source, fold
   // picking several: ⌘/Ctrl-click, Shift-click for a run, or drag a box over empty space
   const here = `${project.id}/${folder}`;
   if (pickedIn !== here) { picked = new Set(); pickedIn = here; }
-  const keyOf = (item) => (item.name ? `file:${item.name}` : `link:${item.page}:${item.title}`);
+  const keyOf = (item) => (item.name ? `file:${item.shelf || ''}:${item.name}` : `link:${item.page}:${item.title}`);
+  const mixed = (name) => !!assets && ref.files.some((f) => f.folder === name && f.src === 'ai'); // a folder that holds agent files is the agent's to rename
   const tiles = []; // the tiles that can be picked, in the order shown
   let anchor = null, hint = null;
   const idle = edit ? 'Drop files here. Drag to select, then drag onto a folder.' : '';
@@ -150,7 +155,7 @@ export function referenceWindow({ list, bar, note, project, pageOf, source, fold
   // a tile: the link or button opens it, the small buttons beside it manage it
   function tile(open, art, name, sub, tools) {
     open.className = 'surface';
-    open.append(el('div', { className: 'thumb' }, art), el('div', { className: 'text' }, el('b', { textContent: name, title: name }), el('p', { textContent: sub })));
+    open.append(el('div', { className: 'thumb' }, art), el('div', { className: 'text' }, el('b', { textContent: name, title: name }), typeof sub === 'string' ? el('p', { textContent: sub }) : el('p', {}, sub)));
     const box = el('div', { className: 'card tile' }, open);
     if (edit && tools.length) box.append(el('div', { className: 'tools' }, ...tools));
     return box;
@@ -200,7 +205,13 @@ export function referenceWindow({ list, bar, note, project, pageOf, source, fold
     const make = el('button', { type: 'button', className: 'btn', textContent: 'New folder' });
     make.onclick = () => make.replaceWith(nameFolder(''));
     actions.push(picker, make, el('button', { type: 'button', className: 'btn', textContent: 'Add files', onclick: () => picker.click() }));
-    if (folder) actions.unshift(el('button', { type: 'button', className: 'btn', textContent: 'Rename folder', onclick: (e) => e.target.replaceWith(nameFolder(folder)) }), el('button', { type: 'button', className: 'btn', textContent: 'Remove folder', title: 'Its files move back to All files', onclick: () => dropFolder(folder) }));
+    if (folder && !mixed(folder)) actions.unshift(el('button', { type: 'button', className: 'btn', textContent: 'Rename folder', onclick: (e) => e.target.replaceWith(nameFolder(folder)) }), el('button', { type: 'button', className: 'btn', textContent: 'Remove folder', title: 'Its files move back to All files', onclick: () => dropFolder(folder) }));
+  }
+  if (assets) {
+    actions.unshift(filterMenu({
+      label: 'Source', value: assets.srcf, onPick: assets.setSrc,
+      options: [{ value: '', text: 'Any' }, { value: 'you', text: 'Uploaded' }, { value: 'ai', text: 'AI generated' }],
+    }));
   }
   hint = el('span', { className: 'hint', textContent: edit ? idle : ref.local ? `${ref.local} files stay on your computer: open CS Labs there to see them.` : '' });
   bar.replaceChildren(el('div', {}, ...crumbs), hint, el('div', {}, ...actions));
@@ -215,20 +226,22 @@ export function referenceWindow({ list, bar, note, project, pageOf, source, fold
     target(box, name);
     return box;
   });
-  const links = ref.links.filter((l) => l.folder === folder).map((l) => {
+  const links = ref.links.filter((l) => l.folder === folder && (!assets || assets.srcf !== 'ai')).map((l) => {
     const page = pageOf(l.page);
     const open = el('a', page ? { href: page.hash } : {});
     const box = tile(open, page?.thumb ? picture(page.thumb, 'PAGE') : blank('PAGE'), l.title, l.note || 'Lab page', []);
     draggable(box, l);
     return box;
   });
-  const files = ref.files.filter((f) => f.folder === folder).sort((a, b) => b.edited - a.edited).map((file) => {
+  const files = ref.files.filter((f) => f.folder === folder && (!assets || !assets.srcf || f.src === assets.srcf)).sort((a, b) => b.edited - a.edited).map((file) => {
     const open = button();
     open.onclick = () => view(file);
-    const box = tile(open, thumb(file), file.name, `${extOf(file.name)} · ${sizeOf(file.size)}`, [
-      tool('×', `Move to ${project.shelf || 'reference'}/.trash`, () => source.change(project, 'trash', { name: file.name }).then(() => { ref.files.splice(ref.files.indexOf(file), 1); save(); }).catch(fail)),
+    const mine = !assets || file.src !== 'ai';
+    const flag = assets ? el('span', { className: `srcpill ${file.src}`, textContent: file.src === 'ai' ? 'AI generated' : 'Uploaded' }) : `${extOf(file.name)} · ${sizeOf(file.size)}`;
+    const box = tile(open, thumb(file), file.name, flag, !mine ? [] : [
+      tool('×', 'Move to reference/.trash', () => source.change(project, 'trash', { name: file.name }).then(() => { ref.files.splice(ref.files.indexOf(file), 1); save(); }).catch(fail)),
     ]);
-    draggable(box, file);
+    if (mine) draggable(box, file);
     return box;
   });
   const all = [...folders, ...links, ...files];

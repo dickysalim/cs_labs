@@ -552,3 +552,13 @@ body.docked .grid.pages:not(.rows) { grid-template-columns: repeat(3, minmax(0, 
 .tdel.sure { background: #7a2a2a; color: #fff; }
 .nonote { margin: 0; padding: 40px 0; color: var(--muted); text-align: center; }
 dialog.add textarea { font: inherit; padding: 8px 12px; border-radius: var(--r-sm); border: 1px solid var(--edge); background: var(--sunk); color: inherit; resize: vertical; }
+
+/* Assets: five to a row, four beside the chat dock */
+main.assets .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; padding: 20px 24px; }
+body.docked main.assets .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@container panel (max-width: 860px) { main.assets .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container panel (max-width: 560px) { main.assets .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.srcpill { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-small); font-weight: 600; }
+.srcpill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.srcpill.you { color: var(--good); }
+.srcpill.ai { color: var(--ai); }

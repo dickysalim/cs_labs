@@ -18,8 +18,7 @@ const day = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', m
 const SORTS = { new: (a, b) => b.created - a.created, edited: (a, b) => b.edited - a.edited, old: (a, b) => a.created - b.created };
 // the lists every project has, above its concerns
 const BOARDS = [
-  ['reference', 'Reference', 'Nothing here yet. Drop files on this window.'],
-  ['generated_assets', 'Generated assets', 'Nothing here yet. Drop files on this window.'],
+  ['assets', 'Assets', 'Nothing here yet. Drop files on this window.'],
   ['principles', 'Principles', 'No principles saved yet.'],
   ['parked', 'Parked Tasks', 'Nothing parked. Say “Park it” to keep something for later.'],
   ['skills', 'Skills library', 'No skill fits both filters.'],
@@ -53,6 +52,7 @@ const ICONS = {
   principles: icon('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>'),
   reference: icon('<path d="M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h14"/>'),
   generated_assets: icon('<path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 16l5-5 4 4 3-3 6 6"/>'),
+  assets: icon('<path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 16l5-5 4 4 3-3 6 6"/>'),
   design: icon('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/>'),
   skills: icon('<path d="m12 3 2.6 5.6 6 .7-4.5 4.2 1.2 6L12 16.4 6.7 19.5l1.2-6-4.5-4.2 6-.7z"/>'),
   moon: icon('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
@@ -284,7 +284,7 @@ start().then((data) => {
       changed: () => source.change(project, 'sidebar', project.sidebar).catch((error) => { $('note').textContent = `The sidebar was not saved: ${error.message}.`; $('note').hidden = false; }),
     });
   }
-  const counted = (b) => (b.feed ? (b.feed === 'recent' ? 0 : b.mine.length) : b.board === 'reference' || b.board === 'generated_assets' ? b.project[b.board].files.length + b.project[b.board].links.length : (b.project[b.board] || []).length);
+  const counted = (b) => (b.feed ? (b.feed === 'recent' ? 0 : b.mine.length) : b.board === 'assets' ? b.project.reference.files.length + b.project.reference.links.length + b.project.generated_assets.files.length : (b.project[b.board] || []).length);
   function mark() {
     for (const [place, link] of links) {
       link.toggleAttribute('aria-current', !query() && place === current);
@@ -438,6 +438,7 @@ start().then((data) => {
   // the bar's Status and Sort by menus. Status lists the statuses the pages in view have; none picked shows everything.
   const ORDER = ['final', 'picked', 'open', 'shipped', 'reference', 'superseded', 'dropped'];
   const SORT_NAMES = [['new', 'Newest'], ['edited', 'Edited'], ['old', 'Oldest']];
+  let assetSource = ''; // the Source menu of Assets: '', 'you' or 'ai'
   let statusPick = '';
   let starf = ''; // '' any, 'yes', 'no'
   let statusIn = null;
@@ -476,9 +477,10 @@ start().then((data) => {
     $('search').ariaLabel = $('search').placeholder;
     const main = document.querySelector('main');
     document.body.classList.toggle('picker', !current);
-    const files = board === 'reference' || board === 'generated_assets';
+    const files = board === 'assets';
     main.classList.toggle('board', !!board && !files);
     main.classList.toggle('reference', files);
+    main.classList.toggle('assets', files);
     main.classList.toggle('skills', board === 'skills');
     leaveReference(main);
     $('refbar').hidden = true;
@@ -507,15 +509,40 @@ start().then((data) => {
         noun = ['skill', 'skills'];
         shown = { length: skillsWindow({ list: $('list'), bar: $('refbar'), project: current.project, query: q, redraw: () => show() }) };
         if (q) none = `No skill matches “${q}”.`;
-      } else if (board === 'reference' || board === 'generated_assets') {
-        // the second pile is the same window, on the project seen with the other folder
-        const project = board === 'reference' ? current.project : { ...current.project, id: `${current.project.id}~${board}`, shelf: board, reference: current.project.generated_assets };
+      } else if (board === 'assets') {
+        // both piles in one view: what the user uploaded and what the agent made, each flagged
+        const mine = current.project;
+        const gen = { ...mine, id: `${mine.id}~generated_assets`, shelf: 'generated_assets', reference: mine.generated_assets };
+        const of = (file) => (file.shelf === 'generated_assets' ? gen : mine);
+        const through = { ...source, url: (_, f) => source.url(of(f), f), thumb: (_, f) => source.thumb(of(f), f), text: (_, f, max) => source.text(of(f), f, max) };
+        if (source.open) { through.open = (_, f) => source.open(of(f), f); through.reveal = (_, f) => source.reveal(of(f), f); }
+        const genOnly = new Set(mine.generated_assets.folders.filter((n) => !mine.reference.folders.includes(n)));
+        const view = {
+          ...mine,
+          reference: {
+            ...mine.reference,
+            folders: [...new Set([...mine.reference.folders, ...mine.generated_assets.folders])],
+            files: [...mine.reference.files.map((f) => ({ ...f, src: 'you', shelf: 'reference' })), ...mine.generated_assets.files.map((f) => ({ ...f, src: 'ai', shelf: 'generated_assets' }))],
+          },
+        };
         const n = referenceWindow({
-          list: $('list'), bar: $('refbar'), note: $('note'), project, folder,
-          source,
-          pageOf: (id) => project.pages.find((p) => p.id === id),
+          list: $('list'), bar: $('refbar'), note: $('note'), project: view, folder,
+          source: through,
+          pageOf: (id) => mine.pages.find((p) => p.id === id),
           go: (to) => { folder = to; show('section'); },
           redraw: () => show(),
+          assets: {
+            srcf: assetSource,
+            setSrc: (v) => { assetSource = v; show(); },
+            // only the user's uploads are written; the agent's folders are written back only where an upload sits in them
+            persist: (ref) => {
+              const uploads = ref.files.filter((f) => f.src !== 'ai');
+              const folders = ref.folders.filter((name) => !genOnly.has(name) || uploads.some((f) => f.folder === name));
+              mine.reference.folders = folders;
+              mine.reference.files = uploads.map(({ src, shelf, ...f }) => f);
+              return source.change(mine, 'reference', { folders, files: Object.fromEntries(uploads.filter((f) => f.folder).map((f) => [f.name, { folder: f.folder }])), links: ref.links });
+            },
+          },
         });
         shown = { length: n };
       } else {
