@@ -7,6 +7,7 @@ import { skillsWindow } from './skills.js';
 import { chatPanel } from './chat.js';
 import { projectsWindow } from './projects.js';
 import { filterMenu } from './menu.js';
+import { notesWindow } from './notes.js';
 import { backend, STATIC } from './backend.js';
 
 // Nothing project-specific lives here: every project folder tells the hub its own pages, concerns and notes.
@@ -38,6 +39,7 @@ let updated = () => location.reload(); // what a change on disk does; the addres
 const icon = (d) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
   search: icon('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+  star: icon('<path d="m12 3 2.6 5.6 6 .7-4.5 4.2 1.2 6L12 16.4 6.7 19.5l1.2-6-4.5-4.2 6-.7z"/>'),
   recent: icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   waiting: icon('<path d="M7 3h10M7 21h10M8 3v4l4 5-4 5v4M16 3v4l-4 5 4 5v4"/>'),
   back: icon('<path d="M19 12H5M12 19l-7-7 7-7"/>'),
@@ -213,10 +215,12 @@ start().then((data) => {
       return concern;
     });
     project.boards = BOARDS.map(([key, name, none]) => ({ project, name, board: key, none, hash: `#/${project.id}/_${key}` }));
+    project.stars = new Set(project.starred || []);
     const feed = (key, name, none, pick) => ({ project, name, feed: key, none, hash: `#/${project.id}/_${key}`, get mine() { return pick(project.pages); } });
     project.feeds = [
       feed('recent', 'Recents', 'No pages yet. Add an HTML file to the project folder and refresh.', (pages) => pages),
       feed('waiting', 'Waiting for you', 'Nothing is waiting for you.', (pages) => pages.filter((p) => p.meta.status === 'open')),
+      feed('starred', 'Starred pages', 'Nothing starred yet. Star a page to find it here.', (pages) => pages.filter((p) => project.stars.has(p.path))),
     ];
     project.home = project.feeds[0];
     if (project.design) project.design.section = { project, name: 'Design System', hash: project.home.hash, mine: [project.design] };
@@ -280,7 +284,7 @@ start().then((data) => {
       changed: () => source.change(project, 'sidebar', project.sidebar).catch((error) => { $('note').textContent = `The sidebar was not saved: ${error.message}.`; $('note').hidden = false; }),
     });
   }
-  const counted = (b) => (b.feed ? (b.feed === 'waiting' ? b.mine.length : 0) : b.board === 'reference' || b.board === 'generated_assets' ? b.project[b.board].files.length + b.project[b.board].links.length : (b.project[b.board] || []).length);
+  const counted = (b) => (b.feed ? (b.feed === 'recent' ? 0 : b.mine.length) : b.board === 'reference' || b.board === 'generated_assets' ? b.project[b.board].files.length + b.project[b.board].links.length : (b.project[b.board] || []).length);
   function mark() {
     for (const [place, link] of links) {
       link.toggleAttribute('aria-current', !query() && place === current);
@@ -340,10 +344,40 @@ start().then((data) => {
     a.style.setProperty('--i', Math.min(i, 9));
     return a;
   };
+  // stars: kept per lab, one page at a time. A star shows at once and goes back if it could not be saved.
+  const starred = (p) => p.project.stars.has(p.path);
+  function paintStars() {
+    for (const b of document.querySelectorAll('.star')) {
+      const p = b.id === 'vstar' ? viewing : all.find((x) => x.hash === b.dataset.id);
+      if (!p) continue;
+      b.classList.toggle('on', starred(p));
+      b.ariaPressed = String(starred(p));
+      b.textContent = starred(p) ? '★' : '☆';
+      b.title = b.ariaLabel = starred(p) ? 'Remove from Starred pages' : 'Star this page';
+    }
+    mark();
+  }
+  function toggleStar(p) {
+    const on = !starred(p);
+    if (on) p.project.stars.add(p.path); else p.project.stars.delete(p.path);
+    paintStars();
+    source.change(p.project, 'starred', { op: on ? 'add' : 'remove', path: p.path }).then(() => { if (current?.feed === 'starred' || starf) show(); }).catch((error) => {
+      if (on) p.project.stars.delete(p.path); else p.project.stars.add(p.path);
+      paintStars();
+      $('note').textContent = `The star was not saved: ${error.message}.`;
+      $('note').hidden = false;
+    });
+  }
+  const starButton = (p) => {
+    const b = el('button', { type: 'button', className: 'star' });
+    b.dataset.id = p.hash;
+    b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); toggleStar(p); };
+    return b;
+  };
   // grid: the number top left of the picture, the status bottom right; then the title, the concern, the last edit
   function card(p, i) {
     return link(p, i,
-      el('div', { className: 'shot' }, picture(p), el('span', { className: 'num', textContent: p.round || '' }), status(p)),
+      el('div', { className: 'shot' }, picture(p), el('span', { className: 'num', textContent: p.round || '' }), status(p), starButton(p)),
       el('div', { className: 'text' }, el('b', { textContent: p.name, title: p.name }), caption(p), el('time', { textContent: `Edited ${day(p.edited)}` })));
   }
   // list: number, picture, title with its concern under it, status, last edit
@@ -351,17 +385,9 @@ start().then((data) => {
     return link(p, i,
       el('span', { className: 'num', textContent: p.round || '' }), picture(p),
       el('div', { className: 'text' }, el('b', { textContent: p.name, title: p.name }), caption(p)),
-      status(p), el('time', { textContent: `Edited ${day(p.edited)}` }));
+      status(p), el('time', { textContent: `Edited ${day(p.edited)}` }), starButton(p));
   }
 
-  // one parked task or principle
-  function entry(item, i) {
-    const meta = el('div', { className: 'meta' });
-    if (item.date) meta.append(el('time', { textContent: day(Date.parse(item.date)) }));
-    const box = el('div', { className: 'card entry' }, el('div', { className: 'surface' }, el('div', { className: 'text' }, el('b', { textContent: item.title }), el('p', { textContent: item.note }), meta)));
-    box.style.setProperty('--i', Math.min(i, 9));
-    return box;
-  }
 
   // slides a segmented control's thumb under the chosen button
   function seg(id, value) {
@@ -413,9 +439,10 @@ start().then((data) => {
   const ORDER = ['final', 'picked', 'open', 'shipped', 'reference', 'superseded', 'dropped'];
   const SORT_NAMES = [['new', 'Newest'], ['edited', 'Edited'], ['old', 'Oldest']];
   let statusPick = '';
+  let starf = ''; // '' any, 'yes', 'no'
   let statusIn = null;
   function labelled(pages) {
-    if (statusIn !== current) { statusPick = ''; statusIn = current; }
+    if (statusIn !== current) { statusPick = ''; starf = ''; statusIn = current; }
     const rank = (l) => (ORDER.indexOf(l) + 1 || ORDER.length + 1);
     const labels = [...new Set(pages.map((p) => p.meta.status).filter(Boolean))].sort((a, b) => rank(a) - rank(b));
     if (!labels.includes(statusPick)) statusPick = '';
@@ -428,11 +455,15 @@ start().then((data) => {
       }));
     }
     menus.push(filterMenu({
+      label: 'Starred', value: starf, onPick: (v) => { starf = v; show(); },
+      options: [{ value: '', text: 'Any' }, { value: 'yes', text: 'Starred' }, { value: 'no', text: 'Not starred' }],
+    }));
+    menus.push(filterMenu({
       label: 'Sort by', value: sort, onPick: (v) => { sort = v; store.setItem('hub-sort', sort); transition('sort', () => show()); },
       options: SORT_NAMES.map(([value, text]) => ({ value, text })),
     }));
     $('filters').replaceChildren(...menus);
-    return statusPick ? pages.filter((p) => p.meta.status === statusPick) : pages;
+    return pages.filter((p) => (!statusPick || p.meta.status === statusPick) && (!starf || (starf === 'yes') === starred(p)));
   }
 
   // enter: 'section' plays the cards in, anything else just swaps them
@@ -488,8 +519,10 @@ start().then((data) => {
         });
         shown = { length: n };
       } else {
-        shown = current.project[board];
-        $('list').replaceChildren(...shown.map(entry));
+        shown = { length: notesWindow({
+          kind: board, project: current.project, source, list: $('list'), bar: $('refbar'), day, redraw: () => show(),
+          say: (text) => { $('note').textContent = text; $('note').hidden = false; },
+        }) };
       }
     } else {
       side(current.project);
@@ -499,6 +532,7 @@ start().then((data) => {
       if (q) none = `Nothing matches “${q}”. Try a screen name or a round number.`;
       shown = labelled(shown);
       $('list').replaceChildren(...shown.map(view === 'list' ? row : card));
+      paintStars();
     }
     $('count').textContent = `${shown.length} ${noun[shown.length === 1 ? 0 : 1]}`;
     $('empty').textContent = none;
@@ -869,6 +903,7 @@ start().then((data) => {
     $('viewer').hidden = !p;
     document.title = p ? `${p.name} · ${title}` : title;
     if (!p) { $('stage').replaceChildren(); return; }
+    paintStars();
     current = p.section;
     $('vname').textContent = p.round ? `${p.round} · ${p.name}` : p.name;
     if (legacy(p)) $('vname').append(el('span', { className: 'tag', textContent: 'Legacy' }));
@@ -948,6 +983,7 @@ start().then((data) => {
     }).then(() => { if (to) to.style.viewTransitionName = ''; slide(); });
   }
 
+  $('vstar').onclick = () => { if (viewing) toggleStar(viewing); };
   $('view').onclick = (e) => {
     const chosen = e.target.closest('button')?.dataset.view;
     if (!chosen || chosen === view) return;
