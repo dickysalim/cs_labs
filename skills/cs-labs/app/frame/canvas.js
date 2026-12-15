@@ -26,7 +26,7 @@
       if (e.target.closest?.('button, a')) return;
       e.preventDefault();
       if (!e.repeat) say({ type: 'space', down: true });
-    } else if (['h', 'H', '+', '=', '-', '0'].includes(e.key)) say({ type: 'key', key: e.key });
+    } else if (['h', 'H', '+', '=', '-', '0', 'c', 'C', 'e', 'E', 'f', 'F', 'q', 'Q'].includes(e.key)) say({ type: 'key', key: e.key });
   });
   addEventListener('keyup', (e) => { if (e.key === ' ') say({ type: 'space', down: false }); });
 
@@ -163,7 +163,11 @@ html:not([data-lab-full]),html:not([data-lab-full]) *{scrollbar-width:none!impor
       if (e.cancelable && type !== 'pointermove') e.preventDefault();
       if (type === 'pointerdown' && e.button === 0) {
         if (picking === 'free') { from = point(e); path = [from]; try { e.target.setPointerCapture(e.pointerId); } catch { /* not every target can */ } }
-        else { const n = document.elementFromPoint(e.clientX, e.clientY); if (n) add({ node: n }, [n]); }
+        else {
+          const n = document.elementFromPoint(e.clientX, e.clientY);
+          const had = [...picks].find(([, p]) => p.node === n);
+          if (had) { picks.delete(had[0]); say({ type: 'unpicked', id: had[0] }); } else if (n) add({ node: n }, [n]);
+        }
         paint();
       } else if (type === 'pointermove') {
         if (path) path = box(from, point(e));

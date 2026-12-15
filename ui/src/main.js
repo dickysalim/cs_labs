@@ -37,6 +37,12 @@ let updated = () => location.reload(); // what a change on disk does; the addres
 
 const icon = (d) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
+  pointer: icon('<path d="m5 3 14 7-6 2-2 6z"/>'),
+  element: icon('<rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/><path d="m11 11 7 3-3 1-1 3z"/>'),
+  free: icon('<rect x="3" y="6" width="18" height="12" stroke-dasharray="3 3"/>'),
+  hand: icon('<path d="M8 12V6a1.5 1.5 0 0 1 3 0v5m0-1V4.5a1.5 1.5 0 0 1 3 0V11m0-4a1.5 1.5 0 0 1 3 0v7a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2-3a1.5 1.5 0 0 1 2.4-1.7L8 14"/>'),
+  sync: icon('<path d="M7 7h11l-3-3M17 17H6l3 3"/>'),
+  settings: icon('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>'),
   search: icon('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
   star: icon('<path d="m12 3 2.6 5.6 6 .7-4.5 4.2 1.2 6L12 16.4 6.7 19.5l1.2-6-4.5-4.2 6-.7z"/>'),
   recent: icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
@@ -666,6 +672,7 @@ start().then((data) => {
     $('stage').classList.toggle('looking', !comparing && (moved(now) || hand()));
     $('zreset').textContent = `${Math.round(now.z * 100)}%`;
     $('hand').ariaPressed = hand();
+    paintPointer();
     $('sync').hidden = !comparing;
     $('sync').ariaPressed = synced;
     panes().forEach((x, i) => x.classList.toggle('chosen', synced || i === pick));
@@ -728,6 +735,9 @@ start().then((data) => {
   const borrow = (down) => { if (spaced !== down) { spaced = down; arm(); place(); } };
   const holding = () => { tool = !tool; if (tool) talk.stopPointing(); arm(); place(); };
   $('hand').onclick = holding;
+  $('pointer').onclick = () => { talk.stopPointing(); if (hand()) { tool = false; spaced = false; arm(); place(); } };
+  function paintPointer() { $('pointer').ariaPressed = String(!hand() && !talk.pointing()); }
+  document.addEventListener('pointing', paintPointer);
   dropHand = () => { if (tool) holding(); };
   $('zin').onclick = () => zoomBy(1.25);
   $('zout').onclick = () => zoomBy(1 / 1.25);
@@ -743,6 +753,10 @@ start().then((data) => {
     else if (key === '+' || key === '=') zoomBy(1.25);
     else if (key === '-') zoomBy(1 / 1.25);
     else if (key === '0') rest();
+    else if (key === 'c' || key === 'C') $('pointer').click();
+    else if (key === 'e' || key === 'E') document.querySelector('[data-pick=element]').click();
+    else if (key === 'f' || key === 'F') document.querySelector('[data-pick=free]').click();
+    else if (key === 'q' || key === 'Q') talk.quick(true);
   };
   const typing = (e) => e.target.closest?.('input, select, textarea');
   addEventListener('keydown', (e) => {
@@ -766,6 +780,7 @@ start().then((data) => {
     if (frame.classList.contains('solo') && ['pan', 'zoom', 'space', 'key', 'size'].includes(msg.type)) return;
     if (msg.type === 'picked') talk.picked({ ...msg.pick, commit: (comparing ? frame.closest('.body')?.parentElement.querySelector('select')?.value : onscreen) || undefined });
     else if (msg.type === 'pickend') talk.stopPointing();
+    else if (msg.type === 'unpicked') talk.unpick(String(msg.id));
     else if (msg.type === 'space') borrow(!!msg.down);
     else if (msg.type === 'key') shortcut(String(msg.key));
     else if (msg.type === 'size' && frame === boarded) {
@@ -817,28 +832,51 @@ start().then((data) => {
     select.replaceChildren(...names.map(([value, textContent]) => el('option', { value, textContent })));
     select.value = picked;
   }
+  // how the two sides are laid: side by side, or one over the other with a wipe or a fade
+  let cmpMode = 'side';
+  function mode(next) {
+    cmpMode = next;
+    const stage = $('stage');
+    stage.dataset.mode = next;
+    stage.classList.toggle('over', next !== 'side');
+    for (const b of stage.querySelectorAll('.cmp-bar [data-mode]')) b.ariaPressed = String(b.dataset.mode === next);
+    stage.querySelector('.cmp-slider').hidden = next === 'side';
+    stage.querySelector('.cmp-divider').hidden = next !== 'wipe';
+    if (next !== 'side') { synced = true; looks[1 - pick] = { ...looks[pick] }; } // laid over each other, they have to move as one
+    panes().forEach(fit);
+    place();
+  }
   function compare(p) {
     const stage = $('stage');
     const pane = (label) => {
       const select = el('select', { className: 'size', ariaLabel: label });
       choices(select);
-      const box = el('div', { className: 'pane' }, el('header', {}, el('b', { textContent: label }), select), el('div', { className: 'body' }));
+      const box = el('div', { className: 'pane' }, el('header', {}, el('b', { textContent: label }), select), el('div', { className: 'body' }), el('span', { className: 'ab', textContent: label }));
       select.onchange = () => load(box, p, select.value);
       box.addEventListener('pointerenter', () => choose(panes().indexOf(box)));
       return box;
     };
-    const before = pane('Before'), after = pane('After');
+    const before = pane('A'), after = pane('B');
     // both start again together, so two animations can be watched in step
     const again = el('button', { type: 'button', className: 'btn', textContent: 'Restart both', onclick: () => panes().forEach((x) => load(x, p, x.querySelector('select').value)) });
     after.querySelector('header').append(again);
     stage.classList.remove('full', 'moving');
     stage.classList.add('compare');
     stage.style.setProperty('--poster', 'none');
-    stage.replaceChildren(before, after);
+    const slider = el('input', { type: 'range', className: 'cmp-slider', min: 0, max: 100, value: 50, ariaLabel: 'Wipe or fade amount', hidden: true });
+    slider.oninput = () => { stage.style.setProperty('--cut', `${slider.value}%`); stage.style.setProperty('--mix', slider.value); };
+    const bar = el('div', { className: 'cmp-bar', role: 'group', ariaLabel: 'Compare view' }, ...[['side', 'Side by side'], ['wipe', 'Wipe'], ['fade', 'Fade']].map(([value, text]) => {
+      const b = el('button', { type: 'button', textContent: text, onclick: () => mode(value) });
+      b.dataset.mode = value;
+      return b;
+    }), slider);
+    stage.replaceChildren(before, after, el('i', { className: 'cmp-divider', hidden: true }), bar);
+    stage.style.setProperty('--cut', '50%');
+    stage.style.setProperty('--mix', '50');
     load(before, p, (past[1] || past[0]).hash);
     load(after, p, '');
     arm();
-    place();
+    mode('side');
   }
   function comparison(on) {
     comparing = on;
@@ -847,7 +885,7 @@ start().then((data) => {
     if (on) board(null);
     forget();
     $('sync').hidden = !on;
-    if (!on) $('stage').classList.remove('compare');
+    if (!on) { $('stage').classList.remove('compare', 'over'); delete $('stage').dataset.mode; }
   }
   $('compare').onclick = () => {
     if (!viewing) return;
@@ -871,16 +909,20 @@ start().then((data) => {
 
   function versions(p) {
     const when = (ms) => new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    const node = (hash, name, meta, branches) => {
+    const node = (hash, name, meta, branches, n, body) => {
       // the commit that settled a page starts with "Final:" (see the page guide)
       const final = /^final:\s*/i.test(name);
       const title = el('b', { textContent: name.replace(/^final:\s*/i, '') });
       if (final) title.append(el('span', { className: 'tag final', textContent: 'final' }));
+      if (n) title.prepend(el('i', { className: 'vn', textContent: `V${n}` }));
       const text = el('span', {}, title, el('small', { textContent: meta }));
+      const desc = el('span', { className: 'desc', textContent: body || '', hidden: true });
+      if (body) text.append(desc);
       if (branches.length) text.append(el('span', { className: 'branches' }, ...branches.map((b) => el('i', { textContent: b }))));
       const button = el('button', { type: 'button' }, text);
       if (!hash) button.setAttribute('aria-current', 'true');
       button.onclick = () => {
+        desc.hidden = !desc.hidden;
         if (button.hasAttribute('aria-current')) return;
         $('log').querySelectorAll('button').forEach((b) => b.removeAttribute('aria-current'));
         button.setAttribute('aria-current', 'true');
@@ -906,7 +948,7 @@ start().then((data) => {
       $('path').textContent = `${p.path} · on ${branch}`;
       const { rows, width } = lanes(commits, tip);
       $('log').style.setProperty('--lanes', width);
-      $('log').append(...commits.map((v, i) => node(v.hash, v.subject, `v${commits.length - i} · ${when(v.at)} · ${v.hash}`, v.branches)));
+      $('log').append(...commits.map((v, i) => node(v.hash, v.subject, `v${commits.length - i} · ${when(v.at)} · ${v.hash}`, v.branches, commits.length - i, v.body)));
       [...$('log').children].forEach((li, i) => li.firstChild.insertAdjacentHTML('afterbegin', draw(rows[i], i === 0)));
       if (comparing) panes().forEach((pane) => choices(pane.querySelector('select')));
       else if (onscreen) { // the list was read again: the older round on screen stays marked
@@ -1023,6 +1065,8 @@ start().then((data) => {
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches('select, textarea')) return;
     if (viewing) {
+      if (e.key === 'Escape' && talk.pointing()) { talk.stopPointing(); return; }
+      if (e.key === 'Escape' && comparing) { $('compare').click(); return; }
       const link = e.key === 'Escape' ? $('back') : e.key === 'ArrowLeft' ? $('prev') : e.key === 'ArrowRight' ? $('next') : null;
       if (link?.href) location.hash = link.hash;
     } else if (e.key === '/' && e.target !== $('search')) {

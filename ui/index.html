@@ -40,7 +40,6 @@
 </main>
 <section id="viewer" aria-label="Page viewer" hidden>
   <header class="bar">
-    <a class="btn" id="back"><span data-icon="back"></span>Back</a>
     <nav class="heading crumbs" aria-label="Breadcrumb"><a id="cproject"></a><i>/</i><a id="csection"></a><i>/</i><h2 id="vname" aria-current="page"></h2></nav>
     <button class="btn icon star" id="vstar" type="button" aria-label="Star this page" aria-pressed="false" title="Star this page"></button>
     <div class="pair"><a class="btn icon" id="prev"><span data-icon="prev"></span></a><a class="btn icon" id="next"><span data-icon="next"></span></a></div>
@@ -51,15 +50,19 @@
   </header>
   <div class="work">
     <div class="stage" id="stage"></div>
-    <div class="nav-tools" id="navtools" role="group" aria-label="Look around">
-      <button type="button" id="sync" aria-pressed="false" title="Move and zoom both sides together" hidden>Sync</button>
-      <button type="button" data-pick="element" aria-pressed="false" title="Select: click an element to send it with your message">Select</button>
-      <button type="button" data-pick="free" aria-pressed="false" title="Free form: drag a box over any area to send it with your message">Free form</button>
-      <button type="button" id="hand" aria-pressed="false" title="Hand: drag to move (H, or hold Space)">Hand</button>
-      <button type="button" id="zout" title="Zoom out (-, or ⌘/Ctrl-scroll)" aria-label="Zoom out">&minus;</button>
-      <button type="button" id="zreset" title="Back to fit (0)">100%</button>
+    <div class="nav-tools" id="navtools" role="toolbar" aria-orientation="vertical" aria-label="Tools">
+      <a id="back" class="rail-back" title="Back (Esc)" aria-label="Back"><span data-icon="back"></span></a>
+      <i class="rail-div"></i>
+      <button type="button" id="pointer" aria-pressed="true" title="Pointer (C)" aria-label="Pointer"><span data-icon="pointer"></span></button>
+      <button type="button" data-pick="element" aria-pressed="false" title="Element (E): click elements to send them with your message; click again to drop one" aria-label="Element"><span data-icon="element"></span></button>
+      <button type="button" data-pick="free" aria-pressed="false" title="Free (F): drag a box over any area to send it with your message" aria-label="Free"><span data-icon="free"></span></button>
+      <button type="button" id="hand" aria-pressed="false" title="Hand (Space): drag to move" aria-label="Hand"><span data-icon="hand"></span></button>
+      <i class="rail-div"></i>
       <button type="button" id="zin" title="Zoom in (+, or ⌘/Ctrl-scroll)" aria-label="Zoom in">+</button>
-      <button type="button" id="bg" aria-expanded="false" aria-controls="bgmenu" title="Canvas background" hidden>Background</button>
+      <button type="button" id="zreset" title="Back to fit (0)">100%</button>
+      <button type="button" id="zout" title="Zoom out (-, or ⌘/Ctrl-scroll)" aria-label="Zoom out">&minus;</button>
+      <button type="button" id="sync" aria-pressed="false" title="Move together: move and zoom both sides as one" aria-label="Move together" hidden><span data-icon="sync"></span></button>
+      <button type="button" id="bg" aria-expanded="false" aria-controls="bgmenu" title="Canvas background" aria-label="Canvas background" hidden><span data-icon="settings"></span></button>
     </div>
     <div class="bgmenu" id="bgmenu" role="group" aria-label="Canvas background" hidden>
       <div><button type="button" data-pattern="dots">Dots</button><button type="button" data-pattern="grid">Grid</button><button type="button" data-pattern="plain">Plain</button></div>

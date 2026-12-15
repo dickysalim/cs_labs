@@ -39,12 +39,15 @@ export function chatPanel(source, point) {
   const tell = () => point(pointing, picks.map((p) => p.id));
   function showPicks() {
     for (const t of tools) t.ariaPressed = String(t.dataset.pick === pointing);
-    chips.hidden = !picks.length;
-    chips.replaceChildren(...picks.map((p, i) => {
-      const drop = el('button', { type: 'button', textContent: '×', ariaLabel: `Remove ${p.label}` });
-      drop.onclick = () => { picks = picks.filter((x) => x !== p); showPicks(); tell(); };
-      return el('span', {}, el('b', { textContent: String(i + 1) }), el('i', { textContent: p.label, title: p.elements.map((n) => n.selector).join('\n') }), drop);
-    }));
+    for (const box of [chips, qchips]) {
+      box.hidden = !picks.length;
+      box.replaceChildren(...picks.map((p, i) => {
+        const drop = el('button', { type: 'button', textContent: '×', ariaLabel: `Remove ${p.label}` });
+        drop.onclick = () => { picks = picks.filter((x) => x !== p); showPicks(); tell(); };
+        return el('span', {}, el('b', { textContent: String(i + 1) }), el('i', { textContent: p.label, title: p.elements.map((n) => n.selector).join('\n') }), drop);
+      }));
+    }
+    document.dispatchEvent(new Event('pointing'));
   }
   const setPointing = (on) => { pointing = on; showPicks(); tell(); };
   const seenKey = () => `hub-chat-seen:${project.id}`;
@@ -202,21 +205,60 @@ export function chatPanel(source, point) {
   };
   panel.onkeydown = (e) => { if (e.key !== 'Escape') return; if (pointing) setPointing(''); else open(false); };
   input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    const asked = project, text = input.value.trim();
-    if (!asked || (!text && !picks.length)) return;
+  // one way to send: the dock and the quick ask both end here. `failed(text, message)` puts the words back.
+  function send(text, to, failed) {
+    const asked = project;
+    if (!asked || (!text && !picks.length)) return false;
     const sent = picks;
     picks = [];
     setPointing('');
-    input.value = '';
     problem.hidden = true;
-    source.change(asked, 'chat', { text, to: recipient(), ...(page && { page: page.path }), ...(sent.length && { picks: sent }) }).then(read).catch((error) => {
-      if (!input.value) input.value = text;
+    source.change(asked, 'chat', { text, to, ...(page && { page: page.path }), ...(sent.length && { picks: sent }) }).then(read).catch((error) => {
       if (!picks.length) { picks = sent; showPicks(); tell(); }
       problem.textContent = `Not sent: ${error.message}.`;
       problem.hidden = false;
+      failed(text, problem.textContent);
     });
+    return true;
+  }
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (send(text, recipient(), (t) => { if (!input.value) input.value = t; })) input.value = '';
+  };
+
+  // Q: a small box near the corner of the page, for one quick message to one agent
+  const qchips = el('div', { className: 'picks', hidden: true });
+  const qtext = el('textarea', { rows: 3, maxLength: 8000, ariaLabel: 'Quick message', placeholder: 'Ask your agent about this' });
+  const qwho = el('select', { ariaLabel: 'Send to' });
+  const qnote = el('p', {});
+  const qbad = el('p', { className: 'problem', role: 'alert', hidden: true });
+  const qclose = el('button', { type: 'button', className: 'btn', textContent: 'Cancel' });
+  const qask = el('form', { className: 'qask', hidden: true, ariaLabel: 'Quick ask' }, qnote, qchips, qtext, qwho, qbad, el('div', { className: 'row' }, qclose, el('button', { type: 'submit', className: 'btn go', textContent: 'Send' })));
+  document.body.append(qask);
+  function quick(on = qask.hidden) {
+    if (on && !project) return;
+    qask.hidden = !on;
+    if (!on) return;
+    const agents = data?.agents || [];
+    qwho.replaceChildren(...[...agents.map((a) => ({ value: a.name, text: `${a.name}${a.listening === false ? ' (busy)' : ''}` })), ...(agents.length > 1 ? [{ value: '*', text: 'All agents' }] : [])].map((o) => el('option', { value: o.value, textContent: o.text })));
+    qwho.value = recipient();
+    qwho.hidden = !agents.length;
+    qnote.textContent = !agents.length ? 'No agent is listening. Ask yours to “listen to the CS Labs chat”.' : page ? `About ${page.round ? `${page.round} · ` : ''}${page.name}` : '';
+    qnote.hidden = !qnote.textContent;
+    qbad.hidden = true;
+    showPicks();
+    qtext.focus();
+  }
+  qclose.onclick = () => quick(false);
+  qask.onkeydown = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); quick(false); } else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target === qtext) { e.preventDefault(); qask.requestSubmit(); }
+  };
+  qask.onsubmit = (e) => {
+    e.preventDefault();
+    const text = qtext.value.trim();
+    qbad.hidden = true;
+    if (send(text, qwho.value || recipient(), (t, message) => { qtext.value = t; qbad.textContent = message; qbad.hidden = false; quick(true); })) { qtext.value = ''; quick(false); }
   };
   if (keep.get('hub-chat-open')) panel.hidden = false;
   sync();
@@ -230,6 +272,10 @@ export function chatPanel(source, point) {
       tell();
     },
     stopPointing: () => { if (pointing) setPointing(''); },
+    pointing: () => pointing,
+    // a page says a picked element was clicked again
+    unpick(id) { picks = picks.filter((p) => p.id !== id); showPicks(); tell(); },
+    quick,
     // a new frame knows nothing yet
     ready: tell,
     // which project and page the next message is about

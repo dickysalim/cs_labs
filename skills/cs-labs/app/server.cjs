@@ -186,6 +186,8 @@ function history(p, name) {
     });
   const real = (hash) => (moved.has(hash) ? moved.get(hash).flatMap(real) : [hash]);
   commits = commits.filter((c) => !moved.has(c.hash));
+  const bodies = new Map(text('log', '--branches', 'HEAD', '--format=%x00%h%x09%b', ...paths).split('\0').filter(Boolean).map((entry) => { const i = entry.indexOf('\t'); return [entry.slice(0, i), entry.slice(i + 1).trim().slice(0, 800)]; }));
+  commits.forEach((c) => { c.body = bodies.get(c.hash) || ''; });
   commits.forEach((c) => { c.parents = [...new Set(c.parents.flatMap(real))]; });
   const newest = (ref) => real(text('log', '-1', '--format=%h', ref, ...paths)).filter(Boolean)[0] || '';
   // a branch is labelled on the newest version of this file that it holds
