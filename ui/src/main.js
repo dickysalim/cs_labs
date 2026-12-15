@@ -469,6 +469,8 @@ start().then((data) => {
     source.frame(frame, p, hash);
     // the picture is dropped once the page has faded in, so it never shows around a page being refitted
     frame.onload = () => {
+      // the desktop app's frame loads empty first, before its page is put in
+      if (!frame.getAttribute('src') && !frame.srcdoc) return;
       talk.ready();
       // on the canvas the page shows once it has said how big it is
       if (frame === boarded) { lay(frame); setTimeout(() => frame.classList.add('ready'), 4000); } else frame.classList.add('ready');
@@ -661,6 +663,8 @@ start().then((data) => {
       Object.assign(frame.style, { width: `${Number(msg.w) || 1440}px`, height: `${Number(msg.h) || 800}px` });
       frame.classList.add('ready');
       if (!touched) frameAll(); else place();
+    } else if (msg.type === 'hello' && frame === boarded) {
+      lay(frame); // as soon as the page is read, without waiting for everything in it to load
     } else if (msg.type === 'noboard' && frame === boarded) {
       board(null);
       frame.style.cssText = '';

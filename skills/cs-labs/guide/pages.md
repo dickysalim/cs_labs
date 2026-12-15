@@ -31,10 +31,12 @@ Every page is shown as if a front end engineer is presenting work to a client: c
 - **Use the frame**: `/_lab/lab.css`, `/_lab/lab.js`, and everything shown in `.lab-device` inside `.lab-row`. That is what puts a page on the canvas.
 - **All alternatives on the one page**, side by side. One `lab-screen` is one row: group a row by what is being compared (a step, a platform, a variant family), give it a heading, and stack the rows.
 - **Real, fixed sizes.** No `vw`, `vh`, `%` of the window, `min-height:100vh`, `position:fixed` or layout measured from the window: on the canvas there is no window.
-- **No scrolling inside the page.** A long screen is shown as several devices, one per scroll position, or one taller frame.
+- **No scrolling inside the page, and no scrollbar ever.** A long screen is shown as several devices, one per scroll position, or one taller frame. An interactive screen may hold a list that really scrolls in the product (to try with Open full): give it `overflow:auto` together with `scrollbar-width:none`, never `overflow:scroll`. The canvas hides scrollbars in the page itself, but not inside an `iframe` of your own, and not under Open full.
+- **Nothing pokes out of its frame.** A drawer, sheet or toast waiting outside a screen sits in a parent with `overflow:clip`, so nothing can scroll to it.
 - **Rounded screens with motion are clipped twice.** A drawn screen with rounded corners that holds anything animated sets `clip-path:inset(0 round <radius>)` as well as `overflow:hidden`; on the zoomed canvas `overflow` alone can let moving pictures flash over the frame.
 - **Leave the background to the user.** No background on `html` or `body`; it is removed on the canvas. What needs a colour behind it sits in its own card, device or section.
 - **Words outside a device use the frame's classes** (`lab-head`, the caption block of `lab-item`), which stay readable on a dark canvas. Other loose text gets a background of its own.
+- **Labels and buttons match the size of what they belong to.** The canvas is seen from far out. The frame enlarges `lab-head`, everything in a `lab-item` beside its `.lab-device`, and Open full by the mockup's width (about 3× for a desktop, 1× for a phone), so keep those in the `lab-item` and do not size them yourself. Anything of yours outside a `lab-item` (a note, a legend, an arrow) is sized the same way by hand: at least 40px text and 100px buttons beside a desktop.
 
 `canvas.json` in the lab holds the background the user picked. It is theirs: do not change it unless asked, and commit it with your next round.
 
@@ -127,6 +129,16 @@ A goal says why a concern's pages are being made and iterated. Before designing 
 No entry: ask the user what the goal is. Write their answer in their words, never a goal you made up, and commit it. The work does not wait for it if they would rather skip.
 
 The user can change a goal in CS Labs at any time, so read it again for each task. Change one yourself only when the user says so. Commit `goals.json` with your next round.
+
+## Show what you are referring to
+
+When you design from something outside the lab (another product's screen, an article's picture, a photo you found), save it in `reference/` so the user can see what you mean. Saying "like that product" is not enough.
+
+- Add a new file named for what it shows, such as `figma_file_browser.png`. Never change or replace one that is there.
+- Name the file and where it came from in the page's caption or summary.
+- A page cannot load `reference/`. To show the picture beside your design, make a copy in `shared/` as a data URL script, and add that script to the lab's `.gitignore`.
+- Downloading needs the user's yes: say the source and size first. No yes, or nothing to download: say so on the page, and do not draw a copy and call it a screenshot.
+- It stays in the lab: `reference/` is out of git, and another product's picture is never published or built into the design.
 
 ## Parked tasks, principles and reference
 

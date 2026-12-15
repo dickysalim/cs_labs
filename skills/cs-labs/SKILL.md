@@ -42,7 +42,7 @@ This copies the app to `~/.cs-labs/app`. Run it again when this skill is newer t
 3. A new round changes the **same file** and is **a new commit**, with a message saying what changed. An uncommitted round cannot be recovered. New file only for a new screen or topic.
 4. Never add a git remote or push unless the user asks.
 5. No secrets, real names, emails or money figures in pages or notes. Use made-up data.
-6. Never edit `sidebar.json`, the `id` in `project.json`, or files in `reference/`.
+6. Never edit `sidebar.json`, the `id` in `project.json`, or change files already in `reference/`. A reference you design from is added there (see `guide/pages.md`).
 7. Silence is not a decision. Leave the page `open`.
 8. Do not start a preview or take screenshots unless asked. Say the page was not checked.
 9. Generate images only from a reference: the one the user pointed to, else the most fitting one or the design system (see `guide/pages.md`).

@@ -177,8 +177,11 @@ export function chatPanel(source, point) {
       state.textContent = `The chat could not be read: ${error.message}.`;
     }
     clearTimeout(timer);
-    if (!panel.hidden || waiting()) timer = setTimeout(read, source.app ? 3000 : 1200);
+    // slower while the window is in the background: each read costs energy
+    if (!panel.hidden || waiting()) timer = setTimeout(read, !document.hasFocus() ? 15000 : source.app ? 3000 : 1200);
   }
+
+  addEventListener('focus', () => { if (!panel.hidden || waiting()) read(); });
 
   function open(shown) {
     panel.hidden = !shown;

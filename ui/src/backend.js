@@ -90,30 +90,38 @@ function app(desktop) {
     open: (p, file) => desktop.shell.openPath(path(p, file)),
     reveal: (p, file) => desktop.shell.showItemInFolder(path(p, file)),
     shots: (p) => call({ op: 'shots', project: p.id }, 300000),
-    // live update: look at the pages, their folders, the notes and the last commit, and say which have changed
+    // live update: on each new commit, say which pages, folders and notes it changed
     watch: (projects, changed) => {
-      const files = projects.flatMap((p) => {
+      // Refresh on a commit, not on every save. Each round looks only at each lab's git log, one file per lab.
+      // When the log moves, the lab's files are looked at once to tell which ones the commit changed.
+      const look = (files) => Promise.all(files.map((f) => desktop.fs.stat(f).then((s) => s.mtimeMs, () => 0)));
+      const groups = projects.map((p) => {
         const pages = p.pages.map((page) => page.path);
         const folders = new Set(pages.filter((rel) => rel.includes('/')).map((rel) => rel.slice(0, rel.lastIndexOf('/'))));
-        // 'pages' is where a first page arrives. Not the piles or the root: the app writes there itself, and a
-        // reload would cut an upload short. The git log moves on every commit.
-        return [...new Set([...pages, ...folders, 'pages', 'parked.md', 'principles.md', 'design_system.html', '.git/logs/HEAD'])].map((rel) => `${p.root}/${rel}`);
+        // 'pages' is where a first page arrives. Not the piles or the root: the app writes there itself.
+        const files = [...new Set([...pages, ...folders, 'pages', 'parked.md', 'principles.md', 'design_system.html'])].map((rel) => `${p.root}/${rel}`);
+        return { log: `${p.root}/.git/logs/HEAD`, files, marks: null, seen: null, pending: null };
       });
-      const look = () => Promise.all(files.map((f) => desktop.fs.stat(f).then((s) => s.mtimeMs, () => 0)));
-      let seen, pending;
+      const ready = Promise.all(groups.map(async (g) => { g.marks = await look(g.files); }));
       const tick = async () => {
+        await ready;
         if (!document.hidden) {
-          const now = await look();
-          seen ??= now;
-          // act once a change has held still for one look, so a file is never shown half written
-          if (now.join() !== seen.join() && now.join() === pending) {
-            const moved = files.filter((f, i) => now[i] !== seen[i]);
-            seen = now;
-            changed(moved);
+          const moved = [];
+          for (const g of groups) {
+            const [now] = await look([g.log]);
+            g.seen ??= now;
+            // act once the log has held still for one look, so a commit is never read half done
+            if (now !== g.seen && now === g.pending) {
+              g.seen = now;
+              const marks = await look(g.files);
+              moved.push(g.log, ...g.files.filter((f, i) => marks[i] !== g.marks[i]));
+              g.marks = marks;
+            }
+            g.pending = now;
           }
-          pending = now.join();
+          if (moved.length) changed(moved);
         }
-        setTimeout(tick, 1500);
+        setTimeout(tick, document.hasFocus() ? 2000 : 15000);
       };
       tick();
     },

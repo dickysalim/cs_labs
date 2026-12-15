@@ -1,6 +1,6 @@
 // Put into every page CS Labs shows. A page runs in its own sandbox and keeps its own mouse and keyboard, so this
 // tells the app about the gestures that move and zoom the view: ⌘/Ctrl-scroll, pinch, the space bar and the zoom keys.
-// When the chat asks, it also lets the person point at things: click an element, or draw around any area.
+// When the chat asks, it also lets the person point at things: click an element, or drag a box over any area.
 // On the app's canvas the page is laid out whole instead of in a window, and tells the app how big it is.
 (() => {
   if (self === top) return;
@@ -35,6 +35,7 @@
   const BOARD = `html,body{background:transparent!important;scroll-snap-type:none!important;height:auto!important;min-height:0!important}
 body{width:max-content!important;min-width:0!important}
 .lab-screen{min-height:0!important}
+html:not([data-lab-full]),html:not([data-lab-full]) *{scrollbar-width:none!important}
 .lab-row{flex-wrap:nowrap!important}
 [data-lab-board=dark] :is(.lab-head,.lab-head :is(h1,h2,p),.lab-item>div:not(.lab-device),.lab-item>div:not(.lab-device)>:is(h2,h3,p)){color:#ecebf1!important}`;
   let board = null, told = '', since = 0, times = 0;
@@ -49,6 +50,7 @@ body{width:max-content!important;min-width:0!important}
     told = `${w}x${h}`;
     say({ type: 'size', w, h });
   }
+  addEventListener('DOMContentLoaded', () => say({ type: 'hello' }));
   addEventListener('message', (e) => {
     const ask = e.source === parent && e.data?.csLabsBoard;
     if (!ask) return;
@@ -68,8 +70,8 @@ body{width:max-content!important;min-width:0!important}
   });
 
   // ---- pointing ----
-  // picking is 'element', 'free' or false; path is the outline being drawn
-  let picking = false, path = null, hover = null, layer = null;
+  // picking is 'element', 'free' or false; path is the box being dragged, from the corner it started at
+  let picking = false, path = null, from = null, hover = null, layer = null;
   const picks = new Map(); // id -> what to keep outlined: an element, or the outline drawn
   const short = (value, max) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, max);
   const classes = (n) => [...n.classList].slice(0, 2).map((c) => `.${CSS.escape(c)}`).join('');
@@ -129,11 +131,12 @@ body{width:max-content!important;min-width:0!important}
       const at = p.node ? rectOf(p.node) : bounds(p.points);
       return [p.node ? outline(at, true) : shape(p.points, true), badge(String(i + 1), at.x, at.y)];
     });
-    if (path) marks.push(shape(path, false));
+    if (path) marks.push(shape(path, true));
     else if (picking === 'element' && hover) marks.push(outline(rectOf(hover), false));
     layer.replaceChildren(...marks);
   }
   const point = (e) => ({ x: e.clientX, y: e.clientY });
+  const box = (a, b) => [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }];
   const round = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.round(v)]));
   function add(keep, nodes, more) {
     if (!nodes.length || picks.size >= 8) return;
@@ -159,16 +162,15 @@ body{width:max-content!important;min-width:0!important}
       e.stopImmediatePropagation();
       if (e.cancelable && type !== 'pointermove') e.preventDefault();
       if (type === 'pointerdown' && e.button === 0) {
-        if (picking === 'free') { path = [point(e)]; try { e.target.setPointerCapture(e.pointerId); } catch { /* not every target can */ } }
+        if (picking === 'free') { from = point(e); path = [from]; try { e.target.setPointerCapture(e.pointerId); } catch { /* not every target can */ } }
         else { const n = document.elementFromPoint(e.clientX, e.clientY); if (n) add({ node: n }, [n]); }
         paint();
       } else if (type === 'pointermove') {
-        const last = path?.at(-1);
-        if (last && Math.hypot(e.clientX - last.x, e.clientY - last.y) > 3) path.push(point(e));
+        if (path) path = box(from, point(e));
         hover = picking === 'element' ? document.elementFromPoint(e.clientX, e.clientY) : null;
         paint();
       } else if (type === 'pointerup' && path) {
-        const points = path;
+        const points = box(from, point(e));
         path = null;
         drawn(points);
         paint();

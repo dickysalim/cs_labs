@@ -9,7 +9,13 @@
     const devices = row ? [...row.querySelectorAll('.lab-device')] : [];
     if (!devices.length) return;
     const items = devices.map((d) => d.closest('.lab-item') || d);
-    devices.forEach((d, i) => { d.style.zoom = 1; if (items[i] !== d) items[i].style.width = ''; });
+    devices.forEach((d, i) => {
+      d.style.zoom = 1;
+      if (items[i] === d) return;
+      items[i].style.width = items[i].style.gap = '';
+      for (const c of around(items[i], d)) c.style.zoom = '';
+    });
+    screen.querySelector('.lab-head')?.style.removeProperty('zoom');
 
     const size = devices.map((d) => [d.offsetWidth, d.offsetHeight]);
     // captions are measured at their narrowest, so they cannot grow after scaling
@@ -35,13 +41,24 @@
     if (!narrow && Math.min(wanted, across) < MIN) console.warn(`lab: section does not fit at ${innerWidth}x${innerHeight}. Move some of it to a new section.`);
   }
 
+  // the canvas is seen from far out: words and buttons about a mockup grow with its width (a phone stays as it is)
+  const near = (width) => Math.min(3, Math.max(1, width / 420));
+  const around = (item, device) => [...item.children].filter((c) => !c.contains(device));
   // on the app's canvas nothing is shrunk, and a caption is no wider than its mockup
   function whole(screen) {
+    let widest = 0;
     for (const d of screen.querySelectorAll('.lab-row .lab-device')) {
       const item = d.closest('.lab-item');
       d.style.zoom = 1;
-      if (item && item !== d) item.style.width = `${d.offsetWidth}px`;
+      widest = Math.max(widest, d.offsetWidth);
+      if (item && item !== d) {
+        item.style.width = `${d.offsetWidth}px`;
+        item.style.gap = `${10 * near(d.offsetWidth)}px`;
+        for (const c of around(item, d)) c.style.zoom = near(d.offsetWidth);
+      }
     }
+    const head = screen.querySelector('.lab-head');
+    if (head) head.style.zoom = near(widest);
     screen.dataset.labScale = '1.00';
   }
   // An alternative that asks for it (.lab-device[data-full]) opens on its own, filling the window like the real thing.
