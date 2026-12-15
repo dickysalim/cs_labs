@@ -148,12 +148,13 @@ function numbered(list) {
 const pages = (p) => numbered(files(p).filter((rel) => isPage(path.posix.basename(rel))).map((rel) => {
   const full = path.join(p.root, rel);
   const { birthtimeMs, mtimeMs } = fs.statSync(full);
-  const head = fs.readFileSync(full, 'utf8').slice(0, 6000);
+  const html = fs.readFileSync(full, 'utf8');
+  const head = html.slice(0, 6000);
   const title = head.match(/<title>([^<]*)<\/title>/);
   const plain = (text) => text.replace(/&middot;/g, '·').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
   const meta = Object.fromEntries([...head.matchAll(/<meta name="lab:([a-z]+)" content="([^"]*)">/g)].map((m) => [m[1], plain(m[2])])); // see guide/pages.md
   const file = path.posix.basename(rel);
-  return { file, path: rel, meta, fits: head.includes('/_lab/lab.css'), title: title ? plain(title[1]) : file, created: meta.created && meta.created !== new Date(birthtimeMs).toLocaleDateString('en-CA') ? Date.parse(meta.created) || birthtimeMs : birthtimeMs, edited: mtimeMs };
+  return { file, path: rel, meta, fits: head.includes('/_lab/lab.css'), canvas: head.includes('/_lab/lab.css') && html.includes('lab-device'), title: title ? plain(title[1]) : file, created: meta.created && meta.created !== new Date(birthtimeMs).toLocaleDateString('en-CA') ? Date.parse(meta.created) || birthtimeMs : birthtimeMs, edited: mtimeMs };
 }));
 
 // History comes from git in the project. A folder without git, or a file git ignores, simply has none.

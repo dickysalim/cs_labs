@@ -39,7 +39,7 @@ body{width:max-content!important;min-width:0!important}
 [data-lab-board=dark] :is(.lab-head,.lab-head :is(h1,h2,p),.lab-item>div:not(.lab-device),.lab-item>div:not(.lab-device)>:is(h2,h3,p)){color:#ecebf1!important}`;
   let board = null, told = '', since = 0, times = 0;
   function measure() {
-    if (!board) return;
+    if (!board || document.documentElement.hasAttribute('data-lab-full')) return;
     const side = (a, b) => Math.min(20000, Math.ceil(Math.max(a, b)));
     const w = side(document.body.offsetWidth, document.body.scrollWidth), h = side(document.body.offsetHeight, document.body.scrollHeight);
     if (`${w}x${h}` === told) return;
@@ -175,6 +175,8 @@ body{width:max-content!important;min-width:0!important}
       }
     }, { capture: true, passive: false });
   }
+  // the pointer left the page, for the chat or a bar over it: nothing is under it any more
+  addEventListener('pointerout', (e) => { if (hover && !e.relatedTarget) { hover = null; paint(); } }, true);
   // a dragged picture or text would take the pointer away half way through
   for (const type of ['dragstart', 'selectstart']) addEventListener(type, (e) => { if (picking) e.preventDefault(); }, true);
   addEventListener('pointercancel', () => { path = null; if (picking || picks.size) paint(); }, true);

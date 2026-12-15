@@ -111,6 +111,8 @@ function dockIcon(desktop) {
 }
 
 // what the install screen covers cannot be reached by keyboard either
+// a page made before the canvas; the design system is not one of a concern's pages
+const legacy = (p) => !p.canvas && p !== p.project.design;
 const behind = (covered) => document.querySelectorAll('body > aside, body > main').forEach((e) => { e.inert = covered; });
 
 // The desktop page needs the installed app and leave to use files. Until it has both, one screen stands in
@@ -304,6 +306,7 @@ start().then((data) => {
     const meta = el('div', { className: 'meta' });
     if (query()) meta.append(el('span', { className: 'tag', textContent: p.section.name }));
     if (p.round) meta.append(el('span', { className: 'tag', textContent: p.round, title: p.file }));
+    if (legacy(p)) meta.append(el('span', { className: 'tag', textContent: 'Legacy', title: 'Made before the canvas: opens in a window' }));
     if (p.meta.status) meta.append(el('span', { className: `tag ${p.meta.status}`, textContent: p.meta.status, title: p.meta.decision || '' }));
     if (p === p.section.latest) meta.append(el('span', { className: 'tag new', textContent: 'Latest' }));
     meta.append(el('time', { textContent: day(sort === 'edited' ? p.edited : p.created) }));
@@ -474,8 +477,7 @@ start().then((data) => {
     // a new frame each time: no extra history entries, and sounds stop
     frame.dataset.fits = p.fits ? '1' : '';
     $('stage').replaceChildren(frame);
-    $('canvasview').hidden = !p.fits;
-    board(canvasOn && p.fits ? frame : null);
+    board(p.canvas ? frame : null);
     sized();
     arm();
     $('stage').style.setProperty('--poster', hash || !p.thumb ? 'none' : `url("${p.thumb}")`);
@@ -484,8 +486,7 @@ start().then((data) => {
   // are drawn for, and still fits the screen. Pages on the lab frame fit themselves, so Auto gives them exactly the
   // stage. Older pages (and a chosen percentage) get a window at least 800px tall, so they do not shrink their
   // mockups; the stage scrolls instead.
-  // The canvas: a page on the lab frame is not shown in a window but laid out whole on an endless surface.
-  let canvasOn = store.getItem('hub-canvas') !== 'off';
+  // The canvas: a page built for it is not shown in a window but laid out whole on an endless surface.
   let boarded = null, touched = false; // the frame on the canvas, and whether the person has moved the view
   const scenery = backdrop({
     stage: $('stage'), button: $('bg'), menu: $('bgmenu'),
@@ -498,24 +499,18 @@ start().then((data) => {
     $('stage').classList.toggle('board', !!frame);
     $('bg').hidden = !frame;
     $('zoom').hidden = !!frame || comparing;
-    $('canvasview').ariaPressed = canvasOn;
     if (!frame) { scenery.show(false); return; }
     scenery.use(viewing.project);
     Object.assign(frame.style, { width: '1440px', height: '800px' });
   }
   // the whole page in sight, above the bottom bar
   function frameAll() {
+    if (boarded.classList.contains('solo')) return;
     const stage = $('stage'), w = boarded.offsetWidth, h = boarded.offsetHeight;
     const z = Math.max(0.05, Math.min(1, (stage.clientWidth - 32) / w, (stage.clientHeight - 90) / h));
     Object.assign(looks[0], { z, x: (stage.clientWidth - w * z) / 2, y: Math.max(16, (stage.clientHeight - 70 - h * z) / 2) });
     place();
   }
-  $('canvasview').onclick = () => {
-    canvasOn = !canvasOn;
-    store.setItem('hub-canvas', canvasOn ? 'on' : 'off');
-    forget();
-    open(viewing, onscreen);
-  };
   new MutationObserver(() => { if (boarded) { lay(boarded); place(); } }).observe(document.documentElement, { attributeFilter: ['data-theme'] });
   const zoomed = store.getItem('hub-zoom');
   $('zoom').value = [...$('zoom').options].some((o) => o.value === zoomed) ? zoomed : 'auto';
@@ -552,8 +547,10 @@ start().then((data) => {
   const chosen = () => (comparing ? pick : 0);
   const targets = () => (!comparing ? [0] : synced ? [0, 1] : [pick]);
   const moved = (v) => v.z !== 1 || v.x !== 0 || v.y !== 0;
+  // a mockup opened full is not moved or zoomed with the view behind it
+  const shifted = (f, i) => !f.classList.contains('solo') && moved(looks[i]);
   function place() {
-    surfaces().forEach((surface, i) => surface.querySelectorAll('iframe').forEach((f) => Object.assign(f.style, { transformOrigin: '0 0', translate: moved(looks[i]) ? `${looks[i].x}px ${looks[i].y}px` : '', scale: moved(looks[i]) ? String(looks[i].z) : '' })));
+    surfaces().forEach((surface, i) => surface.querySelectorAll('iframe').forEach((f) => Object.assign(f.style, { transformOrigin: '0 0', translate: shifted(f, i) ? `${looks[i].x}px ${looks[i].y}px` : '', scale: shifted(f, i) ? String(looks[i].z) : '' })));
     const now = looks[chosen()];
     $('stage').classList.toggle('looking', !comparing && (moved(now) || hand()));
     $('zreset').textContent = `${Math.round(now.z * 100)}%`;
@@ -653,6 +650,9 @@ start().then((data) => {
     const frame = [...$('stage').querySelectorAll('iframe')].find((f) => f.contentWindow === e.source);
     if (!frame) return;
     if (comparing) choose(panes().findIndex((x) => x.contains(frame)));
+    // an alternative opened on its own takes the whole stage, and the view behind it stays as it was
+    if (msg.type === 'full') { frame.classList.toggle('solo', !!msg.on); $('stage').scrollTop = 0; place(); if (!msg.on) sized(); return; }
+    if (frame.classList.contains('solo') && ['pan', 'zoom', 'space', 'key', 'size'].includes(msg.type)) return;
     if (msg.type === 'picked') talk.picked({ ...msg.pick, commit: (comparing ? frame.closest('.body')?.parentElement.querySelector('select')?.value : onscreen) || undefined });
     else if (msg.type === 'pickend') talk.stopPointing();
     else if (msg.type === 'space') borrow(!!msg.down);
@@ -663,7 +663,6 @@ start().then((data) => {
       if (!touched) frameAll(); else place();
     } else if (msg.type === 'noboard' && frame === boarded) {
       board(null);
-      $('canvasview').hidden = true;
       frame.style.cssText = '';
       frame.classList.add('ready');
       forget();
@@ -732,7 +731,7 @@ start().then((data) => {
     comparing = on;
     $('compare').ariaPressed = on;
     $('zoom').hidden = on;
-    if (on) { board(null); $('canvasview').hidden = true; }
+    if (on) board(null);
     forget();
     $('sync').hidden = !on;
     if (!on) $('stage').classList.remove('compare');
@@ -820,6 +819,7 @@ start().then((data) => {
     if (!p) { $('stage').replaceChildren(); return; }
     current = p.section;
     $('vname').textContent = p.round ? `${p.round} · ${p.name}` : p.name;
+    if (legacy(p)) $('vname').append(el('span', { className: 'tag', textContent: 'Legacy' }));
     if (p.meta.status === 'final') $('vname').append(el('span', { className: 'tag final', textContent: 'final' }));
     $('back').href = current.hash;
     $('cproject').textContent = p.project.name;

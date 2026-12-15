@@ -44,7 +44,44 @@
     }
     screen.dataset.labScale = '1.00';
   }
-  const run = () => document.querySelectorAll('.lab-screen').forEach(document.documentElement.hasAttribute('data-lab-board') ? whole : fit);
+  // An alternative that asks for it (.lab-device[data-full]) opens on its own, filling the window like the real thing.
+  let open = null, back = null;
+  const say = (on) => { if (self !== top) parent.postMessage({ csLabs: { type: 'full', on } }, '*'); };
+  const button = (className, textContent, onclick) => Object.assign(document.createElement('button'), { type: 'button', className, textContent, onclick });
+  function fill() {
+    const bare = open.firstElementChild?.classList.contains('lab-desktop'); // the window stands for the browser
+    const gap = bare ? 0 : 24;
+    open.style.scale = String(Math.min(bare ? Infinity : 1.25, (innerWidth - gap * 2) / open.offsetWidth, (innerHeight - gap * 2) / open.offsetHeight));
+  }
+  function show(device) {
+    open = device;
+    device.classList.add('lab-open');
+    document.documentElement.setAttribute('data-lab-full', '');
+    back = button('lab-close', 'Back', hide);
+    document.body.append(back);
+    say(true);
+    fill();
+  }
+  function hide() {
+    if (!open) return;
+    open.classList.remove('lab-open');
+    open.style.scale = '';
+    back.remove();
+    open = null;
+    document.documentElement.removeAttribute('data-lab-full');
+    say(false);
+  }
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) hide(); });
+  for (const device of document.querySelectorAll('.lab-device[data-full]')) {
+    const full = button('lab-full', 'Open full', () => show(device));
+    const item = device.closest('.lab-item');
+    if (item && item !== device) item.append(full); else device.after(full);
+  }
+
+  const run = () => {
+    if (open) { fill(); return; }
+    document.querySelectorAll('.lab-screen').forEach(document.documentElement.hasAttribute('data-lab-board') ? whole : fit);
+  };
   let frame;
   addEventListener('resize', () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(run); });
   document.fonts?.ready.then(run);

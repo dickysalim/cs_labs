@@ -242,6 +242,7 @@ button.surface { appearance: none; }
 .stage.board[data-pattern=dots] { background-image: radial-gradient(circle, var(--dot) 1.2px, transparent 1.7px); }
 .stage.board[data-pattern=grid] { background-image: linear-gradient(var(--dot) 1px, transparent 1px), linear-gradient(90deg, var(--dot) 1px, transparent 1px); }
 .stage.board iframe { position: absolute; top: 0; left: 0; transform-origin: 0 0; background: transparent; color-scheme: light; cursor: auto; }
+.stage iframe.solo { position: absolute !important; inset: 0; z-index: 5; width: 100% !important; height: 100% !important; transform: none !important; }
 .bgmenu { position: absolute; z-index: 4; left: 50%; bottom: 74px; translate: -50% 0; display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--high); }
 .bgmenu[hidden] { display: none; }
 .bgmenu > div { display: flex; align-items: center; justify-content: center; gap: 6px; }

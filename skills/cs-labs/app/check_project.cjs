@@ -53,7 +53,7 @@ if (fs.existsSync(root) && !hub.problems(root).length) {
     if (page.path === 'design_system.html') continue;
     const missing = ['concern', 'status', 'created', 'target', 'ask', 'summary'].filter((key) => !page.meta[key]);
     if (missing.length) notes.push(`${page.path}: missing lab:${missing.join(', lab:')}`);
-    if (!page.fits) notes.push(`${page.path}: does not use the /_lab/lab.css frame`);
+    if (!page.canvas && page.path !== 'design_system.html') notes.push(`${page.path}: legacy, not built for the canvas (guide/pages.md)`);
     if (/["'(]\/(?!_lab\/|\/)[\w-]+\//.test(read(page.path))) notes.push(`${page.path}: has a path from the root; use a relative path`);
   }
 }

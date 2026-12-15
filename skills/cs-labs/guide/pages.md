@@ -5,10 +5,10 @@ For every HTML page made in CS Labs, in any project. Be as creative as you like 
 ## Rules
 
 1. **Same margins everywhere:** 24px top, 32px sides, 24px bottom, on every section.
-2. **One section, one screen.** A page with mockups is shown whole on the canvas (see below), and one screen at a time when the user turns the canvas off or compares rounds. That window is between 1000×600 (small laptop, History open) and 1600×900. Design for the smallest, then check the large one.
+2. **One section, one row.** Each `lab-screen` is a row on the canvas, with its own heading; the canvas shows all of them at once. Comparing two rounds shows a page in a window of at least 1000×600.
 3. **Nothing cropped.** No mockup, specimen or text cut off by the bottom edge, and no sideways scrolling.
-4. **Does not fit? Make a next section** with its own heading; on the canvas it is the next row. Do not shrink text until it is hard to read, and do not stack scroll areas inside the page.
-5. **Mockups keep their real size** in CSS and are scaled to fit as one piece, never below 55%. Four 375×780 phones in a row is the usual limit.
+4. **Too much for a row? Start another section.** Do not shrink text until it is hard to read, and do not stack scroll areas inside the page.
+5. **Mockups keep their real size** in CSS ; a window view scales them as one piece, never below 55%. Four 375×780 phones in a row is the usual limit.
 6. **Title and controls sit at the top** of the section, never below the fold.
 7. **No hanging words.** Wrapped text must not leave one word or a short phrase alone on a line, in bubbles, headings, buttons or captions. The frame balances lines; also break between sentences with `<br>`, or shorten the text. Pages without the frame set `text-wrap: balance` themselves.
 8. **Exceptions are allowed only when it cannot be helped** (for example one long scrolling screen shown in full). Say so when handing the page over.
@@ -26,31 +26,42 @@ Every page is shown as if a front end engineer is presenting work to a client: c
 
 ## The canvas
 
-CS Labs lays a page with mockups out whole on an endless canvas: every section at once, one under the other, mockups at their real size. The user moves and zooms around it, and picks its background (dots, grid or plain, any colour). There is nothing to add to a page for this; build it so it can be laid out:
+**Every new page is built for the canvas, whatever it shows.** CS Labs lays the page out whole on an endless canvas: every section at once, one under the other, at its real size. The user moves and zooms around it and picks its background. A page that is not built this way is marked **Legacy**: it still opens, in a window. Leave legacy pages as they are unless the user asks to move them.
 
-- **Use the frame**: `/_lab/lab.css`, `/_lab/lab.js`, and each mockup in `.lab-device` inside `.lab-row`. Only such pages go on the canvas.
+- **Use the frame**: `/_lab/lab.css`, `/_lab/lab.js`, and everything shown in `.lab-device` inside `.lab-row`. That is what puts a page on the canvas.
 - **All alternatives on the one page**, side by side. One `lab-screen` is one row: group a row by what is being compared (a step, a platform, a variant family), give it a heading, and stack the rows.
 - **Real, fixed sizes.** No `vw`, `vh`, `%` of the window, `min-height:100vh`, `position:fixed` or layout measured from the window: on the canvas there is no window.
 - **No scrolling inside the page.** A long screen is shown as several devices, one per scroll position, or one taller frame.
+- **Rounded screens with motion are clipped twice.** A drawn screen with rounded corners that holds anything animated sets `clip-path:inset(0 round <radius>)` as well as `overflow:hidden`; on the zoomed canvas `overflow` alone can let moving pictures flash over the frame.
 - **Leave the background to the user.** No background on `html` or `body`; it is removed on the canvas. What needs a colour behind it sits in its own card, device or section.
 - **Words outside a device use the frame's classes** (`lab-head`, the caption block of `lab-item`), which stay readable on a dark canvas. Other loose text gets a background of its own.
 
 `canvas.json` in the lab holds the background the user picked. It is theirs: do not change it unless asked, and commit it with your next round.
 
+## Full experience
+
+An alternative that is a screen someone would use, on any ratio (desktop, iPad, phone or other), can be opened on its own, filling the app like the real thing. Ask for it on its mockup, inside a `lab-item`:
+
+```html
+<div class="lab-device" data-full><div class="lab-desktop"><!-- the screen --></div></div>
+```
+
+`lab.js` adds the **Open full** button, and Back or Esc returns. `lab-desktop` opens without its browser frame; phones and tablets keep theirs. What opens must work there: its buttons, its scrolling screens, its flow.
+
+Leave `data-full` off what is not a screen to use: a splash or mascot study with its own controls, a specimen, a diagram, a slide.
+
 ## Any kind of page
 
-Pick the kind first. All three use the starting frame below.
+All use the starting frame below, and all sit in `.lab-device` with a fixed size.
 
-| Kind | Examples | How to write it |
+| Kind | Examples | What goes in `.lab-device` |
 |---|---|---|
-| **Fixed artwork** | Mockups, diagrams, flows, motion graphics, slides | Give it a fixed pixel size, at most about 1100×500 for a single piece, and put it in `.lab-device` inside `.lab-row`. It scales as one piece. No `vw`, `vh` or `%` of the window inside it. SVG gets a `viewBox`. |
-| **Reading** | Specs, comparisons, tables, long explanations | Normal flow, no `.lab-device`. Scrolling down is fine. Lines at most 68 characters. Only a wide table may scroll sideways, in its own box. |
-| **Full stage** | WebGL, canvas, generative or particle work | Fill the section, keep the subject centred and 24px clear of the edges, and redraw on `resize`. |
+| **Screens** | App, iPad and desktop mockups | `lab-phone`, `lab-tablet` or `lab-desktop` |
+| **Artwork** | Diagrams, flows, motion graphics, slides | A box of fixed pixel size, at most about 1100×700. SVG gets a `viewBox` |
+| **Reading** | Specs, comparisons, tables, long explanations | `<div class="lab-sheet">`: 720px wide, as tall as its text. Wider for a table: set its `width` |
+| **Stage** | WebGL, canvas, generative or particle work, studies with controls | A box of fixed size, drawn at that size, controls inside it |
 
-The window changes size while the page is open (History opens and closes, the app window is resized):
-
-- Refit without reloading. Animation keeps running, and what the user typed or picked stays.
-- Anything placed from measured positions (connector lines, tooltips, paths) is measured again on `resize`.
+- Animation keeps running, and what the user typed or picked stays, when the view moves.
 - Controls wrap to a second line; they never overlap or run off the edge.
 - Text the user must read is at least 14px at design size.
 - Animation has a replay control in the header if it plays only once. Sound starts only on a click.
@@ -79,11 +90,11 @@ CS Labs serves the frame to every project at `/_lab/`.
 <script src="/_lab/lab.js"></script>
 ```
 
-Load `lab.js` after any script that builds the mockups. Pages without fixed-size mockups use `lab-screen` and `lab-head` and skip the rest.
+Load `lab.js` after any script that builds the mockups.
 
 ## Before handing over
 
-Design for 1000×600 and 1440×800, resized without reloading: each section fits, nothing is cut off, no `lab:` warning in the console. Check this in a browser when the user asks you to check; otherwise say the page was not checked.
+`node ~/.cs-labs/app/check_project.cjs <lab folder>` lists legacy pages: one you made must not be on the list. Check in a browser, when the user asks you to, that nothing is cut off or overlaps and there is no `lab:` warning in the console; otherwise say the page was not checked.
 
 ## Projects
 
