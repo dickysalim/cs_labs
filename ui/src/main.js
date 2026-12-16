@@ -699,7 +699,28 @@ start().then((data) => {
     node.onpointerup = node.onpointercancel = () => { node.onpointermove = null; node.classList.remove('held'); };
   }
   // the bare canvas is dragged without the hand
-  $('stage').addEventListener('pointerdown', (e) => { if (boarded && e.target === $('stage') && e.button <= 1) drag($('stage'), e); });
+  // with Free in hand it draws there instead: a box may start outside the page, which on a big window is most of it
+  $('stage').addEventListener('pointerdown', (e) => {
+    if (!boarded || e.target !== $('stage') || e.button > 1) return;
+    if (e.button === 0 && talk.pointing() === 'free') marquee(e);
+    else drag($('stage'), e);
+  });
+  function marquee(e) {
+    e.preventDefault();
+    const stage = $('stage'), frame = boarded, from = { x: e.clientX, y: e.clientY };
+    const band = el('div', { className: 'marquee' });
+    document.body.append(band);
+    stage.setPointerCapture(e.pointerId);
+    stage.onpointermove = (m) => Object.assign(band.style, { left: `${Math.min(from.x, m.clientX)}px`, top: `${Math.min(from.y, m.clientY)}px`, width: `${Math.abs(m.clientX - from.x)}px`, height: `${Math.abs(m.clientY - from.y)}px` });
+    const done = () => { stage.onpointermove = stage.onpointerup = stage.onpointercancel = null; band.remove(); };
+    stage.onpointercancel = done;
+    stage.onpointerup = (u) => {
+      done();
+      const r = frame.getBoundingClientRect(), k = r.width / frame.clientWidth;
+      const inPage = (p) => ({ x: (p.x - r.left) / k, y: (p.y - r.top) / k });
+      if (k) frame.contentWindow?.postMessage({ csLabsDraw: [inPage(from), inPage({ x: u.clientX, y: u.clientY })] }, '*');
+    };
+  }
   function sheet(i) {
     const node = el('div', { className: 'grab' });
     node.onpointerdown = (e) => { if (e.button <= 1) { choose(i); drag(node, e); } };
@@ -719,7 +740,10 @@ start().then((data) => {
   const holding = () => { tool = !tool; if (tool) talk.stopPointing(); arm(); place(); };
   $('hand').onclick = holding;
   $('pointer').onclick = () => { talk.stopPointing(); if (hand()) { tool = false; arm(); place(); } };
-  function paintPointer() { $('pointer').ariaPressed = String(!hand() && !talk.pointing()); }
+  function paintPointer() {
+    $('pointer').ariaPressed = String(!hand() && !talk.pointing());
+    $('stage').classList.toggle('drawing', talk.pointing() === 'free');
+  }
   document.addEventListener('pointing', paintPointer);
   dropHand = () => { if (tool) holding(); };
   $('zin').onclick = () => zoomBy(1.25);

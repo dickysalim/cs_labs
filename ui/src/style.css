@@ -138,6 +138,7 @@ h1 { font-size: 21px; font-weight: 700; } h2 { font-size: 16px; font-weight: 650
 .stage.board { overflow: hidden; touch-action: none; cursor: grab; --dot: oklch(0 0 0 / 0.16); background: var(--canvas, var(--panel)); background-size: var(--step, 24px) var(--step, 24px); background-position: var(--at-x, 0) var(--at-y, 0); }
 .stage.board[data-ink=dark] { --dot: oklch(1 0 0 / 0.14); }
 .stage.board.held { cursor: grabbing; }
+.stage.board.drawing { cursor: crosshair; }
 .stage.board[data-pattern=dots] { background-image: radial-gradient(circle, var(--dot) 1.2px, transparent 1.7px); }
 .stage.board[data-pattern=grid] { background-image: linear-gradient(var(--dot) 1px, transparent 1px), linear-gradient(90deg, var(--dot) 1px, transparent 1px); }
 .stage.board iframe { position: absolute; top: 0; left: 0; transform-origin: 0 0; background: transparent; color-scheme: light; cursor: auto; }

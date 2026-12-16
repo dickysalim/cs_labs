@@ -244,6 +244,13 @@ html:not([data-lab-full]),html:not([data-lab-full]) *{scrollbar-width:none!impor
     shown = k;
     if (picks.size) paint();
   });
+  // a box drawn from the bare canvas around the page: the app hands over its two corners
+  addEventListener('message', (e) => {
+    const ends = e.source === parent && picking === 'free' && e.data?.csLabsDraw;
+    if (!ends) return;
+    drawn(box(ends[0], ends[1]));
+    paint();
+  });
   // the app says whether pointing is on and which picks are still attached
   addEventListener('message', (e) => {
     const ask = e.source === parent && e.data?.csLabsPick;
