@@ -72,6 +72,7 @@ function addProject(input) {
 
 // "## Title", then an optional date line, then the note
 const noteFile = require('./notes.cjs');
+const events = require('./events.cjs');
 const notes = (p, name) => noteFile.list(readText(path.join(p.root, name)), name);
 // the pages the user starred: kept out of git, in .cs-labs/
 const starred = (p) => { const list = readJson(path.join(p.root, '.cs-labs', 'starred.json'), []); return Array.isArray(list) ? list.filter((x) => typeof x === 'string') : []; };
@@ -379,6 +380,7 @@ function serveHub(req, res, pagesAt) {
   if (url === '/api/projects') {
     return sendJson(res, { title: 'CS Labs', pagesAt, projects: projects().map((p) => describe(p)) });
   }
+  if (url === '/api/events') return events.stream(req, res, projects().filter((p) => !p.error).map((p) => p.root), git);
   if (url === '/api/agents') {
     // who is waiting in each lab: the chat dock lists them by project
     return sendJson(res, projects().filter((p) => !p.error).map((p) => ({ id: p.id, name: p.name, agents: talk.agents(p.root) })));

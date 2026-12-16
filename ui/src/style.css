@@ -133,7 +133,7 @@ kbd { padding: 0 6px; border: 1px solid var(--line); border-radius: 5px; backgro
 .rows .meta { margin-top: 0; }
 .rows .card:hover .surface { transform: translateY(-1px); }
 /* parked tasks and principles are a reading list; reference has its own bar */
-.board #sort, .board #view, .board #size, .reference #sort, .reference #view, .reference .search, .board .search { display: none; }
+.board #view, .reference #view, .reference .search, .board .search { display: none; }
 .board .grid { grid-template-columns: minmax(0, 720px); gap: 10px; }
 .refbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 24px 0; }
 .refbar > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -274,12 +274,9 @@ button.surface { appearance: none; }
 ::view-transition-group(stage) { animation-duration: 0.46s; animation-timing-function: var(--out); overflow: hidden; border-radius: 14px; }
 ::view-transition-old(stage), ::view-transition-new(stage) { height: 100%; width: 100%; object-fit: cover; object-position: top; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.26s; }
-:root[data-vt=theme]::view-transition-old(root) { animation: none; }
-:root[data-vt=theme]::view-transition-new(root) { animation: wipe 0.55s var(--out); mix-blend-mode: normal; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
 @keyframes turn { from { transform: rotate(-90deg) scale(0.5); opacity: 0; } }
-@keyframes wipe { from { clip-path: circle(0 at var(--x) var(--y)); } to { clip-path: circle(150% at var(--x) var(--y)); } }
 
 @media (max-width: 760px) {
   body > aside { position: static; width: auto; padding: 14px; }
@@ -603,3 +600,7 @@ div.session { color: var(--muted); }
 .qask .row .go { margin-left: auto; border-color: var(--blue); background: var(--blue); color: #fff; }
 .qask p { margin: 0; color: var(--muted); font-size: var(--fs-small); }
 .qask p.problem { color: #ff8a8a; }
+
+/* a new round arrived while the page was open */
+.newround { position: absolute; z-index: 7; top: 14px; left: 50%; translate: -50% 0; border-color: var(--blue); }
+.newround[hidden] { display: none; }

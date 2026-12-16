@@ -29,6 +29,13 @@
     } else if (['h', 'H', '+', '=', '-', '0', 'c', 'C', 'e', 'E', 'f', 'F', 'q', 'Q'].includes(e.key)) say({ type: 'key', key: e.key });
   });
   addEventListener('keyup', (e) => { if (e.key === ' ') say({ type: 'space', down: false }); });
+  // Esc goes to the app only when the page had no use for it: not typing, not pointing, not opened full
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !e.isTrusted || typing(e.target) || picking || document.documentElement.hasAttribute('data-lab-full')) return;
+    setTimeout(() => { if (!e.defaultPrevented) say({ type: 'key', key: 'Escape' }); });
+  }, true);
+  // the app has the keyboard and wants "Open full" left
+  addEventListener('message', (e) => { if (e.source === parent && e.data?.csLabsEsc) dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
 
   // ---- the canvas ----
   // the page is as big as what is on it, and has no background of its own

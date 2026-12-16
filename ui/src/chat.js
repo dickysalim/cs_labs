@@ -276,6 +276,7 @@ export function chatPanel(source, point) {
     // a page says a picked element was clicked again
     unpick(id) { picks = picks.filter((p) => p.id !== id); showPicks(); tell(); },
     quick,
+    quickOpen: () => !qask.hidden,
     // a new frame knows nothing yet
     ready: tell,
     // which project and page the next message is about

@@ -32,7 +32,7 @@ Name the app or repository. The agent reads its real colors, fonts and component
 ## Ask well
 
 - **Give the reason, not only the fix.** "I can't tell what changed" leads to a better answer than "make it bigger".
-- **Name a reference you like.** "Use the typography of 19-1." Drop screenshots, videos and files into Reference, sort them into folders, and point at them.
+- **Name a reference you like.** "Use the typography of 19-1." Drop screenshots, videos and files into Assets, sort them into folders, and point at them.
 - **Batch your notes.** One message with five points makes one round.
 - **Ask for alternatives when unsure** ("show three"), and for one change when you know.
 - **Say the audience and the screen**: a client, a phone, an Instagram square.
@@ -68,4 +68,4 @@ Write the build brief for 13-2.
 
 ## Keep it safe
 
-Pages and notes hold no real names, emails, money figures, keys or other secrets. Use made-up sample data. Files in Reference stay on your computer and out of git.
+Pages and notes hold no real names, emails, money figures, keys or other secrets. Use made-up sample data. Uploaded files in Assets stay on your computer and out of git.

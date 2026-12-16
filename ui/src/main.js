@@ -53,7 +53,6 @@ const ICONS = {
   history: icon('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>'),
   grid: icon('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'),
   rows: icon('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
-  sun: icon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
   parked: icon('<path d="M6 4h12v17l-6-4-6 4z"/>'),
   principles: icon('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>'),
   reference: icon('<path d="M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h14"/>'),
@@ -61,7 +60,6 @@ const ICONS = {
   assets: icon('<path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 16l5-5 4 4 3-3 6 6"/>'),
   design: icon('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/>'),
   skills: icon('<path d="m12 3 2.6 5.6 6 .7-4.5 4.2 1.2 6L12 16.4 6.7 19.5l1.2-6-4.5-4.2 6-.7z"/>'),
-  moon: icon('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
 };
 document.querySelectorAll('[data-icon]').forEach((n) => { n.innerHTML = ICONS[n.dataset.icon]; });
 
@@ -74,23 +72,8 @@ function transition(kind, update) {
   return t.finished.catch(() => {}).finally(() => { delete root.dataset.vt; });
 }
 
-const themed = () => document.querySelectorAll('.theme').forEach((b) => {
-  const dark = root.dataset.theme === 'dark';
-  b.innerHTML = dark ? ICONS.sun : ICONS.moon;
-  b.title = b.ariaLabel = dark ? 'Switch to light mode' : 'Switch to dark mode';
-});
-document.querySelectorAll('.theme').forEach((b) => { b.onclick = () => {
-  const box = b.getBoundingClientRect();
-  root.style.setProperty('--x', `${box.left + box.width / 2}px`);
-  root.style.setProperty('--y', `${box.top + box.height / 2}px`);
-  const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-  store.setItem('hub-theme', next);
-  transition('theme', () => { root.dataset.theme = next; themed(); });
-}; });
-themed();
-
 // a button in the top bar of the grid
-const barButton = (label, onclick) => { const b = el('button', { type: 'button', className: 'btn', textContent: label, onclick }); document.querySelector('main .theme').before(b); return b; };
+const barButton = (label, onclick) => { const b = el('button', { type: 'button', className: 'btn', textContent: label, onclick }); document.querySelector('main header .chat-toggle').before(b); return b; };
 
 const pad = (n) => String(n).padStart(2, '0'); // a concern's number as the file names write it
 
@@ -187,10 +170,8 @@ async function start() {
     for (const frame of $('stage').querySelectorAll('iframe')) frame.contentWindow?.postMessage({ csLabsPick: { on, keep } }, '*');
   });
   const data = await source.load();
-  if (source.app) {
-    barButton('Refresh', () => location.reload());
-    source.watch(data.projects, (paths) => updated(paths));
-  }
+  if (source.app) barButton('Refresh', () => location.reload());
+  source.watch?.(data.projects, (paths) => updated(paths));
   return data;
 }
 
@@ -580,6 +561,7 @@ start().then((data) => {
   function open(p, hash) {
     if (comparing) { load(panes()[0], p, hash); return; } // History picks the older side
     onscreen = hash;
+    $('newround').hidden = true;
     const frame = el('iframe', { title: p.name, allow: 'autoplay; microphone; clipboard-write' });
     source.frame(frame, p, hash);
     // the picture is dropped once the page has faded in, so it never shows around a page being refitted
@@ -757,6 +739,7 @@ start().then((data) => {
     else if (key === 'e' || key === 'E') document.querySelector('[data-pick=element]').click();
     else if (key === 'f' || key === 'F') document.querySelector('[data-pick=free]').click();
     else if (key === 'q' || key === 'Q') talk.quick(true);
+    else if (key === 'Escape') escape();
   };
   const typing = (e) => e.target.closest?.('input, select, textarea');
   addEventListener('keydown', (e) => {
@@ -1008,8 +991,12 @@ start().then((data) => {
     if (!paths.includes(file)) return;
     p.edited = Date.now();
     if (comparing) panes().forEach((pane) => { if (!pane.querySelector('select').value) load(pane, p, ''); });
-    else if (!onscreen) open(p, '');
+    else if (!onscreen) offer(p);
   };
+  function offer(p) {
+    $('newround').hidden = false;
+    $('newround').onclick = () => { if (viewing === p) open(p, ''); };
+  }
 
   // the open project, section or page is kept in the address, so a refresh stays on it
   function route(first) {
@@ -1062,12 +1049,19 @@ start().then((data) => {
     transition('sort', () => $('list').classList.toggle('rows', view === 'list'));
   };
   $('search').oninput = () => show();
+  function escape() {
+    const full = $('stage').querySelector('iframe.solo');
+    if (talk.quickOpen()) talk.quick(false);
+    else if (talk.pointing()) talk.stopPointing();
+    else if (full) full.contentWindow.postMessage({ csLabsEsc: 1 }, '*');
+    else if (comparing) $('compare').click();
+    else if ($('back').href) location.hash = $('back').hash;
+  }
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches('select, textarea')) return;
     if (viewing) {
-      if (e.key === 'Escape' && talk.pointing()) { talk.stopPointing(); return; }
-      if (e.key === 'Escape' && comparing) { $('compare').click(); return; }
-      const link = e.key === 'Escape' ? $('back') : e.key === 'ArrowLeft' ? $('prev') : e.key === 'ArrowRight' ? $('next') : null;
+      if (e.key === 'Escape') { escape(); return; }
+      const link = e.key === 'ArrowLeft' ? $('prev') : e.key === 'ArrowRight' ? $('next') : null;
       if (link?.href) location.hash = link.hash;
     } else if (e.key === '/' && e.target !== $('search')) {
       e.preventDefault();

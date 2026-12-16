@@ -30,6 +30,8 @@ function server() {
     },
     chat: (p, who) => json(`/api/chat?project=${id(p)}&who=${encodeURIComponent(who)}`),
     agents: () => json('/api/agents'),
+    // live update: the server says which files a new commit changed
+    watch: (projects, changed) => { new EventSource('/api/events').onmessage = (e) => changed(JSON.parse(e.data).paths); },
     change: (p, what, value) => send(`/api/${what}/${id(p)}`, 'POST', JSON.stringify(value)),
     addProject: (path) => send('/api/add-project', 'POST', JSON.stringify({ path })),
     upload: (p, file, name) => send(`/api/file/${id(p)}/${encodeURIComponent(name)}`, 'PUT', file).then((a) => a.name),

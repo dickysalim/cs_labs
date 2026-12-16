@@ -7,6 +7,8 @@
 - Stars on pages, kept per lab. Principles and Parked tasks can be added, finished and deleted in the app, one note at a time.
 - Assets: Reference and Generated assets are one place; files are flagged Uploaded or AI generated.
 - Chat is a dock; agents are listed by project with a status ring.
+- The browser version now updates by itself on each commit.
+- Editor: Esc works from inside a page, one step at a time; a new round waits for you to open it.
 - Editor: tool rail (Pointer C, Element E, Free F), Q quick ask, V numbers in history, and Compare as side by side, wipe or fade.
 - Open full: an alternative that is a screen to use can be opened on its own, filling the app. Agents choose which get the button.
 - The Select highlight clears when the pointer leaves the page.
