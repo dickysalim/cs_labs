@@ -5,7 +5,13 @@ import { markdown } from './markdown.js';
 
 const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(Boolean)); return n; };
 const MAX = 116; // five lines of 20px and the field's padding, then the field scrolls
-const WIDE = 480;
+const WIDE = 560, TALL = 360; // the size until the person drags another, which is then kept
+const KEY = 'cs-labs-quick';
+const within = (v, low, high) => Math.max(low, Math.min(v, high));
+function kept() {
+  try { const { wide, tall } = JSON.parse(localStorage.getItem(KEY)); if (wide > 0 && tall > 0) return { wide, tall }; } catch { /* no store, or nothing kept */ }
+  return { wide: WIDE, tall: TALL };
+}
 const KEPT = 12;
 const WORD = { working: 'Working', idle: 'Idle', busy: 'Busy' };
 
@@ -114,10 +120,12 @@ export function quickBox({ send, pick, drop, shut }) {
   const nobody = el('p', { className: 'note none', textContent: 'No agent is listening. Ask yours to “listen to the CS Labs chat”.', hidden: true });
   const go = el('button', { type: 'button', className: 'send', textContent: 'Send' });
   const bad = el('p', { className: 'note bad', role: 'alert', hidden: true });
+  const size = kept();
+  const corner = el('button', { type: 'button', className: 'size', textContent: '⤡', title: 'Drag to resize', ariaLabel: 'Resize the chat', tabIndex: -1 });
   const grip = el('button', { type: 'button', className: 'grip', title: 'Drag to move', ariaLabel: 'Move the chat', tabIndex: -1 }, el('i', {}));
-  const box = el('div', { className: 'qa', role: 'dialog', ariaLabel: 'Quick ask' }, el('div', { className: 'top' }, grip, x), talk, chips, field, el('div', { className: 'row' }, to, nobody, go), bad);
+  const box = el('div', { className: 'qa', role: 'dialog', ariaLabel: 'Quick ask' }, el('div', { className: 'top' }, corner, grip, x), talk, chips, field, el('div', { className: 'row' }, to, nobody, go), bad);
   document.body.append(box);
-  for (const n of [grip, x, chips, field, button, menu, nobody, go, bad]) glass.observe(n);
+  for (const n of [corner, grip, x, chips, field, button, menu, nobody, go, bad]) glass.observe(n);
 
   const atEnd = () => talk.scrollHeight - talk.scrollTop - talk.clientHeight < 60;
   const newest = () => { talk.scrollTop = talk.scrollHeight; fade(talk); };
@@ -146,24 +154,40 @@ export function quickBox({ send, pick, drop, shut }) {
   }
   button.onclick = () => show(menu.hidden);
 
+  // the height the list may take with the box's foot where it is, field grown to its five lines
+  const room = () => innerHeight - (parseFloat(box.style.bottom) || 12) - (box.offsetHeight - talk.offsetHeight + MAX - field.offsetHeight) - 12;
+  const cap = () => { talk.style.maxHeight = `${within(size.tall, 140, Math.max(140, room()))}px`; };
+
+  // drag(handle, start): start() gives what to do on each move; the pointer stays with the handle until let go
+  function drag(handle, start, done) {
+    handle.onpointerdown = (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault(); // the field keeps the keys
+      handle.setPointerCapture(e.pointerId);
+      const step = start();
+      handle.onpointermove = (m) => step(m.clientX - e.clientX, m.clientY - e.clientY);
+      handle.onpointerup = handle.onpointercancel = () => { handle.onpointermove = null; done(); fade(talk); };
+    };
+  }
   // the grip moves the whole chat; it stays inside the window, and the list takes the room there then is
-  grip.onpointerdown = (e) => {
-    if (e.button !== 0) return;
-    e.preventDefault(); // the field keeps the keys
-    grip.setPointerCapture(e.pointerId);
-    const from = { x: e.clientX, y: e.clientY, left: box.offsetLeft, foot: parseFloat(box.style.bottom) || 12 };
-    const within = (v, high) => Math.max(12, Math.min(v, high));
-    grip.onpointermove = (m) => Object.assign(box.style, {
-      left: `${within(from.left + m.clientX - from.x, innerWidth - box.offsetWidth - 12)}px`,
-      bottom: `${within(from.foot - (m.clientY - from.y), innerHeight - box.offsetHeight - 12)}px`,
+  drag(grip, () => {
+    const left = box.offsetLeft, foot = parseFloat(box.style.bottom) || 12;
+    return (dx, dy) => Object.assign(box.style, {
+      left: `${within(left + dx, 12, innerWidth - box.offsetWidth - 12)}px`,
+      bottom: `${within(foot - dy, 12, innerHeight - box.offsetHeight - 12)}px`,
     });
-    grip.onpointerup = grip.onpointercancel = () => {
-      grip.onpointermove = null;
-      const rest = box.offsetHeight - talk.offsetHeight + MAX - field.offsetHeight;
-      talk.style.maxHeight = `${Math.max(140, Math.min(360, innerHeight - parseFloat(box.style.bottom) - rest - 12))}px`;
+  }, cap);
+  // the top left corner sizes it: left widens, up lets the list grow. The right edge holds while there is space
+  drag(corner, () => {
+    const wide = box.offsetWidth, right = box.offsetLeft + wide, tall = talk.offsetHeight || size.tall;
+    return (dx, dy) => {
+      size.wide = within(wide - dx, 360, Math.min(960, innerWidth - 24));
+      size.tall = within(tall - dy, 140, Math.max(140, room()));
+      Object.assign(box.style, { width: `${size.wide}px`, left: `${within(right - size.wide, 12, innerWidth - size.wide - 12)}px` });
+      talk.style.maxHeight = `${size.tall}px`;
       fade(talk);
     };
-  };
+  }, () => { grow(); try { localStorage.setItem(KEY, JSON.stringify(size)); } catch { /* kept for this time only */ } });
 
   let ready = false; // the first drawing comes in as one; after it, only what is new moves
   let drawn = { who: '', chips: '', talk: '' };
@@ -234,7 +258,7 @@ export function quickBox({ send, pick, drop, shut }) {
     if (follow) requestAnimationFrame(() => { talk.scrollTo({ top: talk.scrollHeight, behavior: still || !ready ? 'auto' : 'smooth' }); fade(talk); });
   }
 
-  const pieces = () => [...box.querySelectorAll('.grip, .x, .bubble, .typing, .chips, textarea, .to > button, .send, .note')].filter((n) => n.offsetWidth);
+  const pieces = () => [...box.querySelectorAll('.size, .grip, .x, .bubble, .typing, .chips, textarea, .to > button, .send, .note')].filter((n) => n.offsetWidth);
 
   function submit() {
     const text = field.value.trim();
@@ -270,15 +294,17 @@ export function quickBox({ send, pick, drop, shut }) {
     open(at, avoid = []) {
       const W = innerWidth - (document.body.classList.contains('docked') ? document.getElementById('dock').offsetWidth : 0), H = innerHeight;
       const gap = 16, edge = 12;
+      const wide = Math.min(size.wide, W - 24);
+      box.style.width = `${wide}px`;
       grow();
-      talk.style.maxHeight = '360px';
+      talk.style.maxHeight = `${size.tall}px`;
       const tall = box.offsetHeight + MAX - 36;
       const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
       const spots = [];
       for (const a of [{ x: at.x, y: at.y, w: 0, h: 0 }, ...avoid]) {
-        const cx = clamp(at.x - WIDE / 2, edge, W - WIDE - edge), cy = clamp(at.y - tall / 2, edge, H - tall - edge);
-        for (const [left, top, up] of [[a.x + a.w + gap, a.y, false], [a.x - gap - WIDE, a.y, false], [cx, a.y + a.h + gap, false], [cx, a.y - gap - tall, true], [a.x + a.w + gap, cy, false], [a.x - gap - WIDE, cy, false], [a.x + a.w + gap, a.y + a.h - tall, true], [a.x - gap - WIDE, a.y + a.h - tall, true]]) {
-          spots.push({ x: clamp(left, edge, W - WIDE - edge), y: clamp(top, edge, H - tall - edge), w: WIDE, h: tall, up });
+        const cx = clamp(at.x - wide / 2, edge, W - wide - edge), cy = clamp(at.y - tall / 2, edge, H - tall - edge);
+        for (const [left, top, up] of [[a.x + a.w + gap, a.y, false], [a.x - gap - wide, a.y, false], [cx, a.y + a.h + gap, false], [cx, a.y - gap - tall, true], [a.x + a.w + gap, cy, false], [a.x - gap - wide, cy, false], [a.x + a.w + gap, a.y + a.h - tall, true], [a.x - gap - wide, a.y + a.h - tall, true]]) {
+          spots.push({ x: clamp(left, edge, W - wide - edge), y: clamp(top, edge, H - tall - edge), w: wide, h: tall, up });
         }
       }
       const away = (s) => Math.hypot(Math.max(s.x - at.x, 0, at.x - s.x - s.w), Math.max(s.y - at.y, 0, at.y - s.y - s.h));
@@ -286,7 +312,7 @@ export function quickBox({ send, pick, drop, shut }) {
       const best = spots.reduce((a, b) => (cost(b) < cost(a) ? b : a));
       const rest = box.offsetHeight - talk.offsetHeight + MAX - 36;
       const foot = Math.max(edge, Math.min(H - best.y - (best.up ? best.h : box.offsetHeight), H - edge - rest - 140));
-      talk.style.maxHeight = `${Math.max(140, Math.min(360, H - foot - rest - edge))}px`;
+      talk.style.maxHeight = `${within(size.tall, 140, Math.max(140, H - foot - rest - edge))}px`;
       Object.assign(box.style, { left: `${Math.max(edge, best.x)}px`, bottom: `${foot}px` });
       newest();
       pieces().forEach((n, i) => move(n, [{ opacity: 0, transform: 'translateY(16px) scale(.84)' }, { opacity: 1, transform: 'none' }], { delay: i * 45 }));
