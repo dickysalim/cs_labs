@@ -251,7 +251,7 @@ start().then((data) => {
     };
     box.addEventListener('rendered', () => { mark(); slide(); });
     const feeds = project.feeds.map((f) => {
-      const link = el('a', { href: f.hash, onclick: goTo(f) }, el('span', { innerHTML: ICONS[f.feed] }), el('span', { textContent: f.name }), el('small', {}));
+      const link = el('a', { href: f.hash, onclick: goTo(f) }, el('span', { innerHTML: ICONS[f.feed === 'starred' ? 'star' : f.feed] }), el('span', { textContent: f.name }), el('small', {}));
       links.set(f, link);
       return link;
     });
@@ -602,12 +602,13 @@ start().then((data) => {
     scenery.use(viewing.project);
     Object.assign(frame.style, { width: '1440px', height: '800px' });
   }
-  // the whole page in sight, above the bottom bar
+  // the whole page in sight, clear of the tool rail on the left
   function frameAll() {
     if (boarded.classList.contains('solo')) return;
     const stage = $('stage'), w = boarded.offsetWidth, h = boarded.offsetHeight;
-    const z = Math.max(0.05, Math.min(1, (stage.clientWidth - 32) / w, (stage.clientHeight - 90) / h));
-    Object.assign(looks[0], { z, x: (stage.clientWidth - w * z) / 2, y: Math.max(16, (stage.clientHeight - 70 - h * z) / 2) });
+    const rail = 72, room = stage.clientWidth - rail - 16;
+    const z = Math.max(0.05, Math.min(1, room / w, (stage.clientHeight - 32) / h));
+    Object.assign(looks[0], { z, x: rail + (room - w * z) / 2, y: Math.max(16, (stage.clientHeight - h * z) / 2) });
     place();
   }
   new MutationObserver(() => { if (boarded) { lay(boarded); place(); } }).observe(document.documentElement, { attributeFilter: ['data-theme'] });
@@ -745,7 +746,7 @@ start().then((data) => {
   addEventListener('keydown', (e) => {
     if (!viewing || typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === ' ') { if (!e.target.closest?.('button, a')) { e.preventDefault(); borrow(true); } }
-    else shortcut(e.key);
+    else if (e.key !== 'Escape') { if (e.key === 'q' || e.key === 'Q') e.preventDefault(); shortcut(e.key); } // Esc is read below; a page passes its own here
   });
   addEventListener('keyup', (e) => { if (e.key === ' ') borrow(false); });
   addEventListener('blur', () => { if (!$('stage').contains(document.activeElement)) borrow(false); });

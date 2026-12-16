@@ -88,6 +88,7 @@ main { min-height: 100vh; margin: 0 var(--dock) 0 var(--side-w); background: var
 /* the chat dock (a later phase) lives here: fixed to the right, as wide as --dock-w, and main steps aside by --dock */
 #dock { position: fixed; inset: 0 0 0 auto; z-index: 5; width: var(--dock-w); border-left: 1px solid var(--line); background: var(--bg); }
 body.docked { --dock: var(--dock-w); }
+@container panel (max-width: 1040px) { main .bar { gap: 8px; padding-inline: 16px; } main .bar .heading { flex-basis: auto; } main .bar .search { flex: 1 1 100px; min-width: 100px; max-width: 240px; } main .bar .search kbd { display: none; } }
 @container panel (max-width: 860px) { main .bar .search { flex-basis: 100%; order: 9; } }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 24px; }
 main .bar { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line); }
@@ -604,3 +605,10 @@ div.session { color: var(--muted); }
 /* a new round arrived while the page was open */
 .newround { position: absolute; z-index: 7; top: 14px; left: 50%; translate: -50% 0; border-color: var(--blue); }
 .newround[hidden] { display: none; }
+
+/* compare: the tool rail stands on the left, so the first side's head and sign move clear of it */
+.stage.compare .pane:first-of-type header { padding-left: 82px; }
+.stage.compare .pane:first-of-type .ab { left: 82px; }
+
+/* opened full, the page has the whole stage: the rail steps aside (the page has its own Back) */
+.work:has(iframe.solo) :is(.nav-tools, .newround) { display: none; }
