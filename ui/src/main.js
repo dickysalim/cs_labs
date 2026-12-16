@@ -763,14 +763,24 @@ start().then((data) => {
   const drop = () => { if (held) { use(held.from); held = null; } }; // the release was never heard
   const used = () => { if (held) held.used = true; };
   addEventListener('pointerdown', used, true);
-  const shortcut = (key) => {
+  // where Q opens: beside the pointer, clear of what is pointed at
+  let mouse = null;
+  addEventListener('pointermove', (e) => { if (!e.target.closest?.('.qa')) mouse = { x: e.clientX, y: e.clientY }; }, true);
+  let clear = []; // what is pointed at in the page last heard from, in the window's coordinates
+  const shortcut = (key, spot) => {
     if (TOOL_KEYS[key.toLowerCase()]) keyDown(key.toLowerCase());
     else if (key === '+' || key === '=') zoomBy(1.25);
     else if (key === '-') zoomBy(1 / 1.25);
     else if (key === '0') rest();
     else if (key === 'c' || key === 'C') $('pointer').click();
-    else if (key === 'q' || key === 'Q') talk.quick(true);
+    else if (key === 'q' || key === 'Q') talk.quick(undefined, spot?.at || mouse || undefined, spot?.avoid || clear);
     else if (key === 'Escape') escape();
+  };
+  // a page's own coordinates, as the window's
+  const inWindow = (frame, { at, avoid }) => {
+    if (!frame.clientWidth || !Array.isArray(avoid)) return null;
+    const r = frame.getBoundingClientRect(), k = r.width / frame.clientWidth;
+    return { at: at && { x: r.left + at.x * k, y: r.top + at.y * k }, avoid: avoid.slice(0, 8).map((a) => ({ x: r.left + a.x * k, y: r.top + a.y * k, w: a.w * k, h: a.h * k })) };
   };
   const typing = (e) => e.target.closest?.('input, select, textarea');
   addEventListener('keydown', (e) => {
@@ -792,14 +802,15 @@ start().then((data) => {
     if (comparing) choose(panes().findIndex((x) => x.contains(frame)));
     // an alternative opened on its own takes the whole stage, and the view behind it stays as it was
     if (msg.type === 'full') { frame.classList.toggle('solo', !!msg.on); $('stage').scrollTop = 0; place(); if (!msg.on) sized(); return; }
-    if (frame.classList.contains('solo') && ['pan', 'zoom', 'space', 'key', 'keyup', 'size'].includes(msg.type)) return;
+    if (frame.classList.contains('solo') && ['pan', 'zoom', 'space', 'key', 'keyup', 'size', 'at'].includes(msg.type)) return;
     if (msg.type === 'picked' || msg.type === 'unpicked') used();
     if (msg.type === 'picked') talk.picked({ ...msg.pick, commit: (comparing ? frame.closest('.body')?.parentElement.querySelector('select')?.value : onscreen) || undefined });
     else if (msg.type === 'pickend') talk.stopPointing();
     else if (msg.type === 'unpicked') talk.unpick(String(msg.id));
     else if (msg.type === 'space') (msg.down ? keyDown : keyUp)(' ');
     else if (msg.type === 'keyup') keyUp(String(msg.key).toLowerCase());
-    else if (msg.type === 'key') shortcut(String(msg.key));
+    else if (msg.type === 'at') { const spot = inWindow(frame, msg); if (spot?.at) mouse = spot.at; if (spot) clear = spot.avoid; }
+    else if (msg.type === 'key') shortcut(String(msg.key), inWindow(frame, msg));
     else if (msg.type === 'size' && frame === boarded) {
       Object.assign(frame.style, { width: `${Number(msg.w) || 1440}px`, height: `${Number(msg.h) || 800}px` });
       frame.classList.add('ready');

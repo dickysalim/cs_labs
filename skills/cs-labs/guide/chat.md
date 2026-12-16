@@ -20,6 +20,8 @@ Each pick is one clicked element, or one box dragged with the Free tool (`shape:
 
 ## Answer
 
+Pressing Q in CS Labs shows the chat beside the pointer. It draws Markdown, tables included; for a drawing, write the SVG in a ```` ```svg ```` block.
+
 **Claude Code and the Claude apps:** a message from CS Labs is the user talking to you. Carry on exactly as if they had typed it in the session: do the work, and write your whole answer there as you normally would. CS Labs only mirrors the session. Never use `reply`, and never say that you replied in the chat.
 
 **Other agents** (their session cannot be shown):

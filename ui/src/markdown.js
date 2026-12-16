@@ -29,10 +29,12 @@ export function markdown(source) {
     const line = lines[i];
     if (!line.trim()) i++;
     else if (line.startsWith('```')) {
+      const drawing = line.slice(3).trim() === 'svg';
       const code = [];
       for (i++; i < lines.length && !lines[i].startsWith('```'); i++) code.push(lines[i]);
       i++;
-      out.push(el('pre', {}, el('code', { textContent: code.join('\n') })));
+      // a drawing is shown as a picture: inside one, nothing runs and nothing is fetched
+      out.push(drawing ? el('img', { src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(code.join('\n'))}`, alt: 'Drawing' }) : el('pre', {}, el('code', { textContent: code.join('\n') })));
     } else if (/^#{1,6}\s/.test(line)) {
       out.push(el('h4', {}, ...inline(line.replace(/^#+\s+/, ''))));
       i++;

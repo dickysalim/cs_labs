@@ -1,6 +1,7 @@
 // The chat window: what is typed here reaches the agent waiting in the lab (see app/chat.cjs), and a Claude
 // session is shown as the Claude apps show it (app/mirror.cjs).
 import { markdown } from './markdown.js';
+import { quickBox } from './quick.js';
 const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const keep = {
   get: (key) => { try { return window.localStorage.getItem(key); } catch { return null; } },
@@ -50,19 +51,22 @@ export function chatPanel(source, point) {
   };
 
   let project = null, page = null, data = null, drawn = '', timer = 0;
+  // Q: the floating chat beside the cursor (quick.js). It shows what was said since the app was loaded, so a
+  // refresh clears it
+  const since = Date.now();
+  let qbox = null, pending = null; // pending: just sent from the box, not yet read back
   const drafts = new Map();
   let picks = [], pointing = ''; // what the next message points at, and the tool in hand
   const tell = () => point(pointing, picks.map((p) => p.id));
   function showPicks() {
     for (const t of tools) t.ariaPressed = String(t.dataset.pick === pointing);
-    for (const box of [chips, qchips]) {
-      box.hidden = !picks.length;
-      box.replaceChildren(...picks.map((p, i) => {
-        const drop = el('button', { type: 'button', textContent: '×', ariaLabel: `Remove ${p.label}` });
-        drop.onclick = () => { picks = picks.filter((x) => x !== p); showPicks(); tell(); };
-        return el('span', {}, el('b', { textContent: String(i + 1) }), el('i', { textContent: p.label, title: p.elements.map((n) => n.selector).join('\n') }), drop);
-      }));
-    }
+    chips.hidden = !picks.length;
+    chips.replaceChildren(...picks.map((p, i) => {
+      const drop = el('button', { type: 'button', textContent: '×', ariaLabel: `Remove ${p.label}` });
+      drop.onclick = () => { picks = picks.filter((x) => x !== p); showPicks(); tell(); };
+      return el('span', {}, el('b', { textContent: String(i + 1) }), el('i', { textContent: p.label, title: p.elements.map((n) => n.selector).join('\n') }), drop);
+    }));
+    quickDraw();
     document.dispatchEvent(new Event('pointing'));
   }
   const setPointing = (on) => { pointing = on; showPicks(); tell(); };
@@ -177,6 +181,7 @@ export function chatPanel(source, point) {
     for (const t of toggles) { t.classList.toggle('unread', unread); t.ariaExpanded = String(!panel.hidden); }
     choose();
     head();
+    quickDraw();
     if (!inside) return;
     const list = blocks(items);
     const signature = `${project.id}|${recipient()}|${data?.working}|${list.length}|${list.at(-1)?.key}|${list.at(-1)?.steps?.length || 0}`;
@@ -224,7 +229,7 @@ export function chatPanel(source, point) {
     }
     clearTimeout(timer);
     // slower while the window is in the background: each read costs energy
-    if (!panel.hidden || waiting()) timer = setTimeout(read, !document.hasFocus() ? 15000 : source.app ? 3000 : 1200);
+    if (!panel.hidden || qbox || waiting()) timer = setTimeout(read, !document.hasFocus() ? 15000 : source.app ? 3000 : 1200);
   }
 
   addEventListener('focus', () => { if (!panel.hidden || waiting()) read(); });
@@ -280,39 +285,47 @@ export function chatPanel(source, point) {
     if (send(text, recipient(), (t) => { if (!input.value) input.value = t; })) input.value = '';
   };
 
-  // Q: a small box near the corner of the page, for one quick message to one agent
-  const qchips = el('div', { className: 'picks', hidden: true });
-  const qtext = el('textarea', { rows: 3, maxLength: 8000, ariaLabel: 'Quick message', placeholder: 'Ask your agent about this' });
-  const qwho = el('select', { ariaLabel: 'Send to' });
-  const qnote = el('p', {});
-  const qbad = el('p', { className: 'problem', role: 'alert', hidden: true });
-  const qclose = el('button', { type: 'button', className: 'btn', textContent: 'Cancel' });
-  const qask = el('form', { className: 'qask', hidden: true, ariaLabel: 'Quick ask' }, qnote, qchips, qtext, qwho, qbad, el('div', { className: 'row' }, qclose, el('button', { type: 'submit', className: 'btn go', textContent: 'Send' })));
-  document.body.append(qask);
-  function quick(on = qask.hidden) {
-    if (on && !project) return;
-    qask.hidden = !on;
-    if (!on) return;
+  function quickDraw() {
+    if (!qbox) return;
     const agents = data?.agents || [];
-    qwho.replaceChildren(...[...agents.map((a) => ({ value: a.name, text: `${a.name}${a.listening === false ? ' (busy)' : ''}` })), ...(agents.length > 1 ? [{ value: '*', text: 'All agents' }] : [])].map((o) => el('option', { value: o.value, textContent: o.text })));
-    qwho.value = recipient();
-    qwho.hidden = !agents.length;
-    qnote.textContent = !agents.length ? 'No agent is listening. Ask yours to “listen to the CS Labs chat”.' : page ? `About ${page.round ? `${page.round} · ` : ''}${page.name}` : '';
-    qnote.hidden = !qnote.textContent;
-    qbad.hidden = true;
-    showPicks();
-    qtext.focus();
+    const to = recipient();
+    const items = (data?.items || []).filter((m) => m.from !== 'tool' && m.at >= since);
+    if (pending && items.some((m) => m.from === 'user' && m.at >= pending.at - 5000)) pending = null;
+    const messages = [...items, ...(pending ? [pending] : [])].map((m) => ({ key: m.key, me: m.from === 'user', who: m.name || data?.who || 'Agent', text: m.text, quiet: m.from === 'user' }));
+    const listened = agents.some((a) => a.listening !== false && (to === '*' || a.name === to));
+    qbox.update({
+      agents: agents.map((a) => ({ name: a.name, mode: modeOf(a, true) === 'inactive' ? 'busy' : modeOf(a, true) })),
+      chosen: to,
+      picks,
+      messages,
+      thinking: data?.working || (pending && listened) ? (to === '*' ? 'All agents' : to) : '',
+    });
   }
-  qclose.onclick = () => quick(false);
-  qask.onkeydown = (e) => {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); quick(false); } else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target === qtext) { e.preventDefault(); qask.requestSubmit(); }
-  };
-  qask.onsubmit = (e) => {
-    e.preventDefault();
-    const text = qtext.value.trim();
-    qbad.hidden = true;
-    if (send(text, qwho.value || recipient(), (t, message) => { qtext.value = t; qbad.textContent = message; qbad.hidden = false; quick(true); })) { qtext.value = ''; quick(false); }
-  };
+  function quick(on = !qbox, at, avoid) {
+    if (!on) {
+      qbox?.close();
+      qbox = pending = null;
+      return;
+    }
+    if (!project || qbox) return;
+    qbox = quickBox({
+      send(text) {
+        const box = qbox;
+        const sent = send(text, recipient(), (t, why) => { pending = null; box.fail(t, why); quickDraw(); });
+        if (sent) {
+          pending = { key: `sent-${Date.now()}`, at: Date.now(), from: 'user', text: text || 'Look at what I pointed at.' };
+          quickDraw();
+        }
+        return sent;
+      },
+      pick(name) { picked = name; read(); },
+      drop(p) { picks = picks.filter((x) => x !== p); showPicks(); tell(); },
+      shut: () => quick(false),
+    });
+    quickDraw();
+    qbox.open(at || { x: innerWidth / 2, y: innerHeight / 2 }, avoid);
+    read();
+  }
   turn(false);
   if (keep.get('hub-chat-open')) panel.hidden = false;
   sync();
@@ -321,7 +334,7 @@ export function chatPanel(source, point) {
     agents: () => data?.agents || [],
     // a message written outside the dock: a request for a new concern or page
     say: (text, to, failed) => send(text, to, (_, message) => failed(message)),
-    typing: () => !panel.hidden && (!!input.value.trim() || picks.length > 0),
+    typing: () => (!panel.hidden && (!!input.value.trim() || picks.length > 0)) || !!qbox?.words(),
     picked(pick) {
       if (!pointing || picks.length >= 8) return;
       picks = [...picks, pick];
@@ -333,7 +346,7 @@ export function chatPanel(source, point) {
     // a page says a picked element was clicked again
     unpick(id) { picks = picks.filter((p) => p.id !== id); showPicks(); tell(); },
     quick,
-    quickOpen: () => !qask.hidden,
+    quickOpen: () => !!qbox,
     // a new frame knows nothing yet
     ready: tell,
     // which project and page the next message is about
@@ -344,6 +357,7 @@ export function chatPanel(source, point) {
       about.hidden = !page;
       about.textContent = page ? `About ${page.round ? `${page.round} · ` : ''}${page.name}` : '';
       for (const t of toggles) t.hidden = !nextProject;
+      if (!nextPage || nextProject !== project) quick(false);
       if (nextProject === project) return;
       if (project) drafts.set(project.id, input.value);
       project = nextProject;

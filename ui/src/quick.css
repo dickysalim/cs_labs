@@ -1,0 +1,80 @@
+/* Q: liquid glass pieces over the page, with no panel behind them. Dark in both themes. */
+.qa, .qa * { box-sizing: border-box; scrollbar-width: none; }
+.qa { position: fixed; z-index: 40; width: 480px; max-width: calc(100vw - 24px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; color: #f0f0f0; font: 13px/1.45 var(--font); text-align: left; pointer-events: none; }
+.qa > * { pointer-events: auto; }
+.qa [hidden] { display: none !important; }
+.qa .chips, .qa textarea, .qa .to > button, .qa .note, .qa .menu, .qa .send, .qa .x, .qa .bubble, .qa .typing { -webkit-backdrop-filter: blur(3px) saturate(1.8); backdrop-filter: blur(3px) saturate(1.8); border: 1px solid rgba(255,255,255,.34); box-shadow: inset 0 1px 1px rgba(255,255,255,.6), inset 0 -1px 1px rgba(255,255,255,.28), inset 0 0 16px rgba(255,255,255,.12), 0 14px 34px rgba(0,0,0,.26); background-image: linear-gradient(135deg, rgba(255,255,255,.24), rgba(255,255,255,.02) 38%, rgba(255,255,255,0) 66%, rgba(255,255,255,.14)); }
+
+/* touch: things give a little when pressed */
+.qa button { transition: transform .14s cubic-bezier(.34,1.56,.64,1), filter .14s; font: inherit; color: inherit; cursor: pointer; }
+.qa button:active { transform: scale(.92); filter: brightness(1.15); }
+.qa .x { justify-self: end; width: 28px; height: 28px; padding: 0; border-radius: 50%; background-color: rgba(30,30,34,.6); }
+
+/* the chat: a set height that scrolls. A drop shadow would be cut here, so the bubbles keep only their rim */
+.qa .talk { position: relative; display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow-y: auto; padding: 1px; overscroll-behavior: contain; }
+.qa .talk:empty { display: none; }
+.qa .talk .bubble, .qa .talk .typing { flex: none; box-shadow: inset 0 1px 1px rgba(255,255,255,.55), inset 0 -1px 1px rgba(255,255,255,.24), inset 0 0 16px rgba(255,255,255,.1); }
+.qa .bubble { padding: 8px 13px; border-radius: 18px; overflow-wrap: anywhere; }
+.qa .bubble > b, .qa .typing b { display: block; margin-bottom: 2px; color: #9ad0ff; font-size: 11px; }
+.qa .bubble.me { align-self: flex-end; max-width: 82%; background-color: rgba(240,240,243,.8); color: #1c1c1f; border-bottom-right-radius: 6px; white-space: pre-wrap; }
+.qa .bubble.them { align-self: flex-start; max-width: 100%; background-color: rgba(30,30,34,.68); border-bottom-left-radius: 6px; }
+.qa .bubble.rich { align-self: stretch; }
+.qa .text > * { margin: 0; }
+.qa .text > * + * { margin-top: 8px; }
+.qa .text p, .qa .text blockquote { white-space: pre-line; text-wrap: pretty; }
+.qa .text ul, .qa .text ol { padding-left: 18px; }
+.qa .text h4 { font-size: 13px; }
+.qa .text a { color: #9ad0ff; }
+.qa .text blockquote { padding-left: 10px; border-left: 2px solid rgba(255,255,255,.3); color: #c9c9d0; }
+.qa .text pre { padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,.35); overflow-x: auto; font-size: 11px; }
+.qa .text .wide { overflow-x: auto; }
+.qa .text table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.qa .text th, .qa .text td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.18); text-align: left; vertical-align: top; }
+.qa .text th { color: #c9c9d0; font-weight: 600; }
+.qa .text img { display: block; width: 100%; height: auto; border-radius: 12px; background: rgba(255,255,255,.92); }
+
+/* the thinking bubble is the agent's bubble, before it has words */
+.qa .typing { align-self: flex-start; padding: 8px 14px 10px; border-radius: 18px; border-bottom-left-radius: 6px; background-color: rgba(30,30,34,.68); }
+.qa .typing b { margin-bottom: 4px; }
+.qa .typing div { display: flex; align-items: center; gap: 4px; }
+.qa .typing i { width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: qa-dot 1s ease-in-out infinite; }
+.qa .typing i:nth-child(2) { animation-delay: .15s; }
+.qa .typing i:nth-child(3) { animation-delay: .3s; }
+.qa .typing em { margin-left: 6px; font-style: normal; color: transparent; background: linear-gradient(90deg, #8d8d96 30%, #fff 50%, #8d8d96 70%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; animation: qa-shine 1.6s linear infinite; }
+
+.qa .chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 106px; overflow-y: auto; padding: 9px; border-radius: 22px; background-color: rgba(28,28,32,.34); }
+.qa .chip { display: flex; align-items: center; gap: 6px; max-width: 220px; height: 26px; padding: 0 3px 0 4px; border: 1px solid rgba(255,255,255,.8); border-radius: 13px; background: linear-gradient(180deg, rgba(255,255,255,.92), rgba(232,232,236,.62)); box-shadow: inset 0 1px 1px #fff, 0 2px 8px rgba(0,0,0,.18); color: #1f1f1f; }
+.qa .chip b { flex: none; display: grid; place-items: center; min-width: 16px; height: 16px; border-radius: 8px; background: #0d99ff; color: #fff; font-size: 10px; }
+.qa .chip i { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-style: normal; font-size: 12px; }
+.qa .chip button { flex: none; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: none; color: #555; }
+.qa .chip button:hover { background: rgba(0,0,0,.14); color: #000; }
+
+.qa textarea { display: block; width: 100%; height: 36px; padding: 7px 10px 7px 14px; border-radius: 18px; background-color: rgba(24,24,28,.6); color: inherit; font: inherit; line-height: 20px; resize: none; outline: 0; overflow-y: hidden; transition: height .18s cubic-bezier(.2,.8,.2,1); }
+.qa textarea:focus { border-color: rgba(130,200,255,.95); }
+.qa textarea::placeholder { color: #cfcfd4; }
+
+.qa .row { display: flex; align-items: center; gap: 8px; }
+.qa .to { position: relative; }
+.qa .to > button, .qa .menu button { display: flex; align-items: center; gap: 8px; border: 0; text-align: left; }
+.qa .to > button { width: 270px; height: 32px; padding: 0 8px; border: 1px solid rgba(255,255,255,.34); border-radius: 16px; background-color: rgba(30,30,34,.58); }
+.qa .name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.qa small { flex: none; color: #a8a8a8; font-size: 11px; }
+.qa .menu { position: absolute; z-index: 2; left: 0; bottom: calc(100% + 4px); width: 270px; max-height: 240px; overflow-y: auto; padding: 4px; border-radius: 16px; background-color: rgba(30,30,34,.7); transform-origin: 24px 100%; }
+.qa .menu button { width: 100%; height: 32px; padding: 0 8px; border-radius: 12px; background: none; }
+.qa .menu button:hover, .qa .menu button[aria-selected=true] { background: rgba(255,255,255,.14); }
+
+/* each status light sits on its own dark coin, so it reads on any glass */
+.qa .ring { flex: none; position: relative; width: 20px; height: 20px; border-radius: 50%; background: rgba(10,10,12,.9); box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
+.qa .ring::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; border: 3px solid #b9b9c0; }
+.qa .ring.idle::after { border-color: #3ddc63; }
+.qa .ring.working::after { border-color: rgba(77,184,255,.3); border-top-color: #4db8ff; border-right-color: #4db8ff; animation: qa-spin .9s linear infinite; }
+
+.qa .send { height: 32px; margin-left: auto; padding: 0 16px; border-radius: 16px; background-color: rgba(13,135,255,.82); color: #fff; font-weight: 600; }
+.qa .send:disabled { opacity: .4; cursor: default; }
+.qa .note { justify-self: start; margin: 0; padding: 4px 10px; border-radius: 14px; background-color: rgba(30,30,34,.62); color: #e6e6ea; font-size: 12px; text-wrap: balance; }
+.qa .note.none { min-width: 0; line-height: 1.3; }
+.qa .note.bad { color: #ffb4b4; }
+
+@keyframes qa-spin { to { rotate: 360deg; } }
+@keyframes qa-dot { 50% { opacity: .25; translate: 0 -3px; } }
+@keyframes qa-shine { to { background-position: -200% 0; } }

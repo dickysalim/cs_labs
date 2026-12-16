@@ -26,8 +26,19 @@
       if (e.target.closest?.('button, a')) return;
       e.preventDefault();
       if (!e.repeat) say({ type: 'space', down: true });
-    } else if (['h', 'H', '+', '=', '-', '0', 'c', 'C', 'e', 'E', 'f', 'F', 'q', 'Q'].includes(e.key) && !(e.repeat && 'hHeEfF'.includes(e.key))) say({ type: 'key', key: e.key });
+    } else if (['h', 'H', '+', '=', '-', '0', 'c', 'C', 'e', 'E', 'f', 'F', 'q', 'Q'].includes(e.key) && !(e.repeat && 'hHeEfF'.includes(e.key))) say({ type: 'key', key: e.key, ...('qQ'.includes(e.key) && where()) });
   });
+  // where the pointer is and what is pointed at, so the app's Q box can open beside the one and clear of the other
+  let pointer = null;
+  let where = () => ({ at: pointer, avoid: [] });
+  // the app is told as well: pointing keeps the keys in the app, so Q is often pressed there
+  let told_at = 0;
+  const tell = () => say({ type: 'at', ...where() });
+  addEventListener('pointermove', (e) => {
+    pointer = { x: e.clientX, y: e.clientY };
+    if (Date.now() - told_at > 80) { told_at = Date.now(); tell(); }
+  }, true);
+  addEventListener('pointerup', () => setTimeout(tell), true);
   // a tool key held down borrows its tool, so the app hears it let go too
   addEventListener('keyup', (e) => {
     if (e.key === ' ') say({ type: 'space', down: false });
@@ -115,6 +126,7 @@ html:not([data-lab-full]),html:not([data-lab-full]) *{scrollbar-width:none!impor
   const name = (n) => { const text = short(n.innerText || n.getAttribute('aria-label'), 24); return `${n.tagName.toLowerCase()}${classes(n)}${text ? ` “${text}”` : ''}`; };
   const rectOf = (n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
   const bounds = (points) => { const xs = points.map((p) => p.x), ys = points.map((p) => p.y); const x = Math.min(...xs), y = Math.min(...ys); return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }; };
+  where = () => ({ at: pointer, avoid: [...picks.values()].map((p) => (p.node ? rectOf(p.node) : bounds(p.points))) });
   // is the point within the drawn outline: it is, when a line out of it crosses the outline an odd number of times
   const within = (x, y, points) => points.reduce((odd, a, i) => {
     const b = points[(i + 1) % points.length];
