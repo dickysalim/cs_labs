@@ -98,10 +98,49 @@
 :where(.ui) .dots:hover{background:#555}
 :where(.ui) .nav:hover .dots{opacity:1}
 :where(.ui) .nav:hover .end small{opacity:0}
+:where(.ui) .afile{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#333;cursor:pointer;outline:2px solid transparent;outline-offset:1px}
+:where(.ui) .afile:hover{border-color:#777}
+:where(.ui) .afile.sel{outline-color:var(--blue)}
+:where(.ui) .afile img,:where(.ui) .afile .doc{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-bottom:1px solid var(--line)}
+:where(.ui) .doc{display:grid;place-items:center;font-size:30px;font-weight:700;color:#888;background:#3a3a3a}
+:where(.ui) .afile .info{padding:10px 12px}
+.ui .dl{position:absolute;z-index:2;top:8px;right:8px;width:32px;height:32px;padding:0;border-radius:8px;background:rgba(30,30,30,.72);color:#fff;font-size:16px;display:grid;place-items:center}
+.ui .dl:hover{background:rgba(20,20,20,.92)}
+:where(.ui) .arows .line{grid-template-columns:64px 1fr 140px 90px 40px!important}
+:where(.ui) .arows .line img,:where(.ui) .arows .line .doc{width:64px;aspect-ratio:16/10;border-radius:6px;font-size:14px;object-fit:cover}
+:where(.ui) .view{position:absolute;inset:0;z-index:9;display:grid;grid-template-rows:1fr auto;background:rgba(20,20,20,.94)}
+:where(.ui) .view .pic{display:grid;place-items:center;padding:28px;min-height:0}
+:where(.ui) .view .pic img{max-width:100%;max-height:100%;border-radius:12px}
+:where(.ui) .view .pic .doc{width:520px;border-radius:12px;font-size:64px}
+:where(.ui) .view footer{display:flex;align-items:center;gap:10px;padding:14px 24px;border-top:1px solid #444;background:#252525}
+:where(.ui) .view footer span{margin-right:auto}
+.ui .view button{border:1px solid #666;border-radius:16px;padding:0 18px}
+.ui .view button.go{border-color:var(--blue)}
+.ui .view button.bad{color:#ff8a8a;border-color:#7a3a3a}
+:where(.ui) .folder{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#333;cursor:pointer;outline:2px solid transparent;outline-offset:1px}
+:where(.ui) .folder:hover{border-color:#777}
+:where(.ui) .folder.sel{outline-color:var(--blue)}
+:where(.ui) .fthumb{display:grid;place-items:center;aspect-ratio:16/10;background:#3a3a3a;border-bottom:1px solid var(--line);color:#8ab4f8}
+:where(.ui) .fthumb svg{width:64px;height:64px;fill:rgba(138,180,248,.18);stroke:currentColor;stroke-width:1}
+:where(.ui) .folder .info{padding:10px 12px}
+:where(.ui) .folder input{width:100%}
+:where(.ui) .dropnew{display:grid;place-items:center;align-content:center;gap:6px;min-height:230px;border:2px dashed #666;border-radius:12px;color:var(--muted);cursor:pointer;text-align:center}
+:where(.ui) .dropnew:hover{border-color:var(--blue);color:var(--text)}
+:where(.ui) .dropnew b{font-size:28px;font-weight:400;line-height:1}
+:where(.ui) .dz{outline:2px dashed var(--blue)!important;outline-offset:1px;background:rgba(13,153,255,.14)!important}
+:where(.ui) .arows .line.fold .fthumb{width:64px;aspect-ratio:16/10;border:0;border-radius:6px}
+:where(.ui) .arows .line.fold .fthumb svg{width:28px;height:28px}
+:where(.ui) .arows .line.new{grid-template-columns:1fr!important;justify-items:center;color:var(--muted);border:2px dashed #666;border-radius:10px;margin-top:8px;padding:14px}
 :where(.ui) .shelfgrid{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:12px!important}
+:where(.ui) .shelfgrid .fthumb svg{width:40px;height:40px}
 :where(.ui) .shelfgrid .info{padding:8px 10px}
 :where(.ui) .shelfgrid .info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
 :where(.ui) .shelfgrid .info .muted{display:block;font-size:11px}
+:where(.ui) .shelfgrid .dropnew{min-height:0;aspect-ratio:auto;align-self:stretch}
+:where(.ui) .shelfgrid .dropnew b{font-size:22px}
+:where(.ui) .shelfgrid .dropnew span{font-size:11px}
+:where(.ui) .shelfgrid .dl{width:26px;height:26px;font-size:13px;top:6px;right:6px}
+:where(.ui) .view .pic{overflow:hidden}
 :where(.ui) .pill{display:inline-flex;padding:3px;border-radius:18px;background:var(--sunk);border:1px solid var(--line)}
 .ui .pill button{height:28px;padding:0 14px;border-radius:14px;border:0;background:none;color:var(--muted)}
 .ui .pill button[aria-pressed=true]{background:#4a4a4a;color:var(--text)}
@@ -173,6 +212,11 @@
 :where(.ui) .count .acts2{display:none;margin-left:auto;gap:8px}
 .ui .count .acts2 button{height:30px;padding:0 12px;color:var(--text);font-weight:600;border:1px solid var(--line)}
 .ui .count .acts2 button.go{color:#fff;border-color:var(--blue)}
+:where(.ui) .srcpill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;white-space:nowrap}
+:where(.ui) .srcpill::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+:where(.ui) .srcpill.you{color:#7ee093}
+:where(.ui) .srcpill.ai{color:#c3a6ff}
+:where(.ui) .info .srcpill{justify-self:start;align-self:flex-start;width:max-content;margin-top:3px}
 .ui.six .body .grid.shelfgrid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 @container (max-width: 860px) {
 .ui.six .body .grid.shelfgrid{grid-template-columns:repeat(4,minmax(0,1fr))!important}

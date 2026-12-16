@@ -3,7 +3,7 @@ import './style.css';
 import { lanes, draw } from './graph.js';
 import { backdrop } from './canvasbg.js';
 import { arrange, concerns } from './sidebar.js';
-import { referenceWindow, leaveReference } from './reference.js';
+import { referenceWindow, leaveReference, closePreview } from './reference.js';
 import { skillsWindow, skillCount } from './skills.js';
 import { chatPanel } from './chat.js';
 import { projectsWindow } from './projects.js';
@@ -450,8 +450,9 @@ start().then((data) => {
     $('tools').hidden = !current || !!board;
     // Principles and Parked Tasks have a row of their own, which they fill
     const notes = board === 'principles' || board === 'parked';
-    $('boardtools').hidden = !notes;
+    $('boardtools').hidden = !notes && board !== 'assets';
     if (!notes) { stopNotes(); delete $('boardtools').dataset.kind; }
+    if (board !== 'assets') closePreview();
     $('newconcern').hidden = !current || !!board;
     $('newpage').hidden = !current || !!board || !!current.feed;
     document.body.classList.toggle('picker', !current);
@@ -466,7 +467,7 @@ start().then((data) => {
     goalOf(current && !board && !q && !current.feed ? current : null);
     talk.at(current?.project || null);
     // pages lie in the design's grid; the other windows still draw their own
-    $('list').className = current && !board ? (view === 'list' ? 'rows tworows' : 'grid') : board === 'principles' || board === 'parked' ? '' : 'old-grid';
+    $('list').className = current && !board ? (view === 'list' ? 'rows tworows' : 'grid') : board && board !== 'skills' ? '' : 'old-grid';
     if (enter === 'section') scroller.scrollTop = 0;
     let shown;
     let none = 'No pages yet. Add an HTML file to the project folder and refresh.';
@@ -491,7 +492,7 @@ start().then((data) => {
         const through = { ...source, url: (_, f) => source.url(of(f), f), thumb: (_, f) => source.thumb(of(f), f), text: (_, f, max) => source.text(of(f), f, max) };
         if (source.open) { through.open = (_, f) => source.open(of(f), f); through.reveal = (_, f) => source.reveal(of(f), f); }
         const genOnly = new Set(mine.generated_assets.folders.filter((n) => !mine.reference.folders.includes(n)));
-        const view = {
+        const both = {
           ...mine,
           reference: {
             ...mine.reference,
@@ -500,13 +501,15 @@ start().then((data) => {
           },
         };
         const n = referenceWindow({
-          list: $('list'), bar: $('refbar'), note: $('note'), project: view, folder,
+          list: $('list'), bar: $('boardtools'), note: $('note'), project: both, folder,
           source: through,
           pageOf: (id) => mine.pages.find((p) => p.id === id),
           go: (to) => { folder = to; show('section'); },
           redraw: () => show(),
           assets: {
             srcf: assetSource,
+            layout: view,
+            setLayout,
             setSrc: (v) => { assetSource = v; show(); },
             // only the user's uploads are written; the agent's folders are written back only where an upload sits in them
             persist: (ref) => {
@@ -1026,13 +1029,13 @@ start().then((data) => {
   }
 
   $('vstar').onclick = () => { if (viewing) toggleStar(viewing); };
-  $('view').onclick = (e) => {
-    const chosen = e.target.closest('button')?.dataset.view;
+  function setLayout(chosen) {
     if (!chosen || chosen === view) return;
     view = chosen;
     store.setItem('hub-view', view);
     transition('sort', () => show());
-  };
+  }
+  $('view').onclick = (e) => setLayout(e.target.closest('button')?.dataset.view);
   // two boxes, one search: the sidebar's and the one over the list
   $('search').oninput = () => { $('pq').value = $('search').value; show(); };
   $('pq').oninput = () => { $('search').value = $('pq').value; show(); };

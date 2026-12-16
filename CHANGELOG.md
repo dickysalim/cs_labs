@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Assets ported from the design: one click picks and two open, a new preview with arrows, a file search, Grid and List.
 - Principles and Parked Tasks ported from the design. Tasks can be typed in place, renamed, dragged, and made subtasks (Tab, Shift Tab); a subtask is a `###` note in `parked.md`.
 - New look (04-1): dark, with a sidebar of Recents, Waiting for you, the project's lists and your concerns. Cards show the number, status, concern and last edit; Status, Starred and Sort by menus.
 - Browse screen ported rule for rule from the design: click picks a page, double-click opens it, right-click has Open and Star; Start new concern and New page send a request to your agent.
