@@ -199,6 +199,14 @@ The file name starts with the page's number and stays unique: `11-7_check_email.
 ### Writing it
 
 1. A new round changes the same file and is a new git commit, metadata included; CS Labs keeps each one in the page's History. Make a new file for a new screen or topic, or when the user says to. Commit before the next change, so no round is lost.
+   The commit message is what the user reads in History. Its first line names the round in at most 60 characters, so it is never cut off. Then a blank line and what changed, one change per line starting with `- `; CS Labs shows these when the user expands the commit. For example:
+   ```
+   Header calmer, badge next to each plant name
+
+   - A softer green and a smaller title on 2
+   - Watering badge moved next to each plant name
+   - Water all lifted off the bottom edge
+   ```
 2. When the user decides, update `lab:status` and `lab:decision` in that same turn, then commit.
 3. When a new file replaces a page, set the old one to `superseded` and say which page replaced it in `lab:decision`.
 4. Record only what the user said. Your recommendation goes in `lab:options`, never in `lab:decision`. Silence is not a pick: leave it `open`.
