@@ -153,6 +153,7 @@ export function chatPanel(source, point) {
   }, []);
 
   const nodes = new Map(); // what is on screen, so only what is new moves
+  let mine_last; // the person's latest message on screen
   function build(block) {
     if (block.from === 'tool') {
       const n = block.steps.length;
@@ -188,7 +189,10 @@ export function chatPanel(source, point) {
     if (drawn === signature) return;
     const first = !drawn || drawn.split('|')[1] !== recipient();
     drawn = signature;
-    const atEnd = first || log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+    // a message of the person's always brings the chat to its end
+    const said_last = list.findLast((b) => b.from === 'user')?.key;
+    const atEnd = first || said_last !== mine_last || log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+    mine_last = said_last;
     if (first) nodes.clear();
     let day = '';
     const shown = list.flatMap((block) => {
@@ -282,7 +286,7 @@ export function chatPanel(source, point) {
   form.onsubmit = (e) => {
     e.preventDefault();
     const text = input.value.trim();
-    if (send(text, recipient(), (t) => { if (!input.value) input.value = t; })) input.value = '';
+    if (send(text, recipient(), (t) => { if (!input.value) input.value = t; })) { input.value = ''; log.scrollTop = log.scrollHeight; }
   };
 
   function quickDraw() {

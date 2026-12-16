@@ -129,6 +129,7 @@ export function quickBox({ send, pick, drop, shut }) {
   let ready = false; // the first drawing comes in as one; after it, only what is new moves
   let drawn = { who: '', chips: '', talk: '' };
   let ids = [], folding = false;
+  let mine; // the person's latest message on screen
   const nodes = new Map();
 
   function paintWho(agents, chosen) {
@@ -177,7 +178,9 @@ export function quickBox({ send, pick, drop, shut }) {
     const signature = list.map((m) => m.key).join();
     if (signature === drawn.talk) return;
     drawn.talk = signature;
-    const follow = !ready || atEnd();
+    const sent = list.findLast((m) => m.me)?.key;
+    const follow = !ready || sent !== mine || atEnd();
+    mine = sent;
     const shown = list.map((m) => {
       let n = nodes.get(m.key);
       if (n) return n;
