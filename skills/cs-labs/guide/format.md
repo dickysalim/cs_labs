@@ -49,8 +49,9 @@ The text, on as many lines as it needs.
 ```
 
 - The line after the title is the date. After it, ` · ` and who added the note: the name of your session. The app writes `you` for what the user adds.
+- In `parked.md` only, a `### Title` note is a subtask of the `## Title` above it, written the same way.
 - A finished parked task has ` · done` after that, for example `2026-12-15 · you · done`.
-- A line that starts with `## ` is always a new note. Do not start a text line with it.
+- A line that starts with `## ` is always a new note, and in `parked.md` so is one that starts with `### `. Do not start a text line with them.
 - Add a note by appending it to the file, never by rewriting the file: the user may have changed it a moment ago.
 
 Pages the user starred are kept by the app in `.cs-labs/starred.json`, out of git. Leave that file alone.

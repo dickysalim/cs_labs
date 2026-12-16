@@ -316,8 +316,8 @@ function change(p, what, value) {
     const rest = starred(p).filter((x) => x !== page);
     writeJson(path.join(p.root, '.cs-labs', 'starred.json'), value.op === 'add' ? [...rest, page] : rest);
   } else if (what === 'principles' || what === 'parked') {
-    const answer = noteFile.edit(path.join(p.root, `${what}.md`), value);
-    if (answer.error) return answer;
+    // the list as it now stands goes back, so the app shows what the file holds
+    return noteFile.edit(path.join(p.root, `${what}.md`), value);
   } else if (what === 'goals') {
     const concern = text(value.concern, 200);
     const goal = String(value.goal ?? '').trim().slice(0, 2000);

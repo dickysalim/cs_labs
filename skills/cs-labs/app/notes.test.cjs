@@ -17,7 +17,7 @@ test('reads a date-only note, a note with who added it, and a finished task', ()
 
 test('add makes the file when it is missing, with the heading', () => {
   const f = file('parked.md');
-  assert.deepStrictEqual(notes.edit(f, { op: 'add', title: 'Light mode', text: 'later' }, '2026-12-15'), { ok: true });
+  assert.strictEqual(notes.edit(f, { op: 'add', title: 'Light mode', text: 'later' }, '2026-12-15').ok, true);
   assert.strictEqual(fs.readFileSync(f, 'utf8'), '# Parked\n\n## Light mode\n2026-12-15 · you\nlater\n');
 });
 
@@ -61,4 +61,31 @@ test('a title cannot break the format', () => {
 
 test('an unknown operation is refused', () => {
   assert.deepStrictEqual(notes.edit(file('x.md'), { op: 'nope' }), { error: 'not found' });
+});
+
+test('subtasks: added, moved in and out, renamed, finished with their task', () => {
+  const f = path.join(fs.mkdtempSync(path.join(dir, 'sub-')), 'parked.md');
+  const ref = (title) => ({ title, date: '2026-12-20' });
+  const run = (value) => notes.edit(f, value, '2026-12-20');
+  const tree = () => notes.list(fs.readFileSync(f, 'utf8'), 'parked.md').map((n) => [n.title, ...n.subs.map((s) => s.title)]);
+  run({ op: 'add', title: 'A' });
+  run({ op: 'add', title: 'C' });
+  run({ op: 'add', title: 'B', after: ref('A') });
+  run({ op: 'move', ...ref('C'), target: ref('B'), where: 'into' });
+  assert.deepStrictEqual(tree(), [['A'], ['B', 'C']]);
+  assert.match(fs.readFileSync(f, 'utf8'), /^### C$/m);
+  run({ op: 'add', title: 'D', under: ref('B') });
+  run({ op: 'outdent', ...ref('C') });
+  assert.deepStrictEqual(tree(), [['A'], ['B'], ['C', 'D']]);
+  run({ op: 'move', ...ref('C'), target: ref('A'), where: 'before' });
+  run({ op: 'rename', ...ref('D'), to: 'E' });
+  run({ op: 'done', ...ref('C') });
+  assert.deepStrictEqual(tree(), [['C', 'E'], ['A'], ['B']]);
+  assert.strictEqual(notes.list(fs.readFileSync(f, 'utf8'), 'parked.md')[0].subs[0].done, true);
+});
+
+test('a ### line in a principle stays in its text', () => {
+  const list = notes.list('## A\n2026-12-15\n### not a note\n', 'principles.md');
+  assert.strictEqual(list.length, 1);
+  assert.strictEqual(list[0].note, '### not a note');
 });

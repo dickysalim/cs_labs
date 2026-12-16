@@ -8,7 +8,7 @@ import { skillsWindow, skillCount } from './skills.js';
 import { chatPanel } from './chat.js';
 import { projectsWindow } from './projects.js';
 import { filterMenu } from './menu.js';
-import { notesWindow } from './notes.js';
+import { notesWindow, notesTyping, stopNotes } from './notes.js';
 import { navIcon, cardMenu, closeMenu, askAgent, toast, ago } from './browse.js';
 import { backend, STATIC } from './backend.js';
 
@@ -270,7 +270,7 @@ start().then((data) => {
       changed: () => { mark(); source.change(project, 'sidebar', project.sidebar).catch((error) => { $('note').textContent = `The sidebar was not saved: ${error.message}.`; $('note').hidden = false; }); },
     });
   }
-  const counted = (b) => (b.feed ? (b.feed === 'recent' ? 0 : b.mine.length) : b.board === 'skills' ? skillCount : b.board === 'assets' ? b.project.reference.files.length + b.project.reference.links.length + b.project.generated_assets.files.length : (b.project[b.board] || []).length);
+  const counted = (b) => (b.feed ? (b.feed === 'recent' ? 0 : b.mine.length) : b.board === 'skills' ? skillCount : b.board === 'parked' ? b.project.parked.filter((t) => !t.done).length : b.board === 'assets' ? b.project.reference.files.length + b.project.reference.links.length + b.project.generated_assets.files.length : (b.project[b.board] || []).length);
   function mark() {
     for (const [place, link] of links) {
       if (!query() && place === current) link.setAttribute('aria-current', 'true'); else link.removeAttribute('aria-current');
@@ -448,6 +448,10 @@ start().then((data) => {
     closeMenu();
     // the tools row and its two buttons belong to lists of pages
     $('tools').hidden = !current || !!board;
+    // Principles and Parked Tasks have a row of their own, which they fill
+    const notes = board === 'principles' || board === 'parked';
+    $('boardtools').hidden = !notes;
+    if (!notes) { stopNotes(); delete $('boardtools').dataset.kind; }
     $('newconcern').hidden = !current || !!board;
     $('newpage').hidden = !current || !!board || !!current.feed;
     document.body.classList.toggle('picker', !current);
@@ -462,7 +466,7 @@ start().then((data) => {
     goalOf(current && !board && !q && !current.feed ? current : null);
     talk.at(current?.project || null);
     // pages lie in the design's grid; the other windows still draw their own
-    $('list').className = current && !board ? (view === 'list' ? 'rows tworows' : 'grid') : 'old-grid';
+    $('list').className = current && !board ? (view === 'list' ? 'rows tworows' : 'grid') : board === 'principles' || board === 'parked' ? '' : 'old-grid';
     if (enter === 'section') scroller.scrollTop = 0;
     let shown;
     let none = 'No pages yet. Add an HTML file to the project folder and refresh.';
@@ -517,8 +521,7 @@ start().then((data) => {
         shown = { length: n };
       } else {
         shown = { length: notesWindow({
-          kind: board, project: current.project, source, list: $('list'), bar: $('refbar'), day, redraw: () => show(),
-          say: (text) => { $('note').textContent = text; $('note').hidden = false; },
+          kind: board, project: current.project, source, list: $('list'), bar: $('boardtools'), redraw: () => show(),
         }) };
       }
     } else {
@@ -966,7 +969,7 @@ start().then((data) => {
   let stale = false;
   updated = (paths) => {
     const p = viewing;
-    if (!p) { if (editingGoal || talk.typing()) stale = true; else location.reload(); return; }
+    if (!p) { if (editingGoal || talk.typing() || notesTyping()) stale = true; else location.reload(); return; }
     const file = `${p.project.root}/${p.path}`, commit = `${p.project.root}/.git/logs/HEAD`;
     if (paths.some((x) => x !== file && x !== commit)) stale = true;
     if (paths.includes(commit)) versions(p);
@@ -1072,7 +1075,7 @@ start().then((data) => {
       if (e.key === 'Escape') { escape(); return; }
       const link = e.key === 'ArrowLeft' ? $('prev') : e.key === 'ArrowRight' ? $('next') : null;
       if (link?.href) location.hash = link.hash;
-    } else if (e.key === '/' && e.target !== $('search')) {
+    } else if (e.key === '/' && !e.target.matches('input')) {
       e.preventDefault();
       $('search').focus();
     } else if (e.key === 'Escape' && (e.target === $('search') || e.target === $('pq'))) {
