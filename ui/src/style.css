@@ -575,7 +575,7 @@ body:has(#viewer:not([hidden])) { --dock-w: 290px; }
 .ebar .vseg button[aria-pressed=true] { background: #555; color: #fff; }
 .ebar .done { border: 1px solid var(--line); }
 #viewer.comparing .cmpbar { display: flex; flex: 1; }
-#viewer.comparing :is(.heading, #vround, #vstar, .pair, .zm) { display: none; }
+#viewer.comparing :is(.heading, #vround, .navsep, #vstar, .pair, .zm) { display: none; }
 #viewer.comparing .ebar .chatbtn { margin-left: auto; }
 #viewer .work { padding: 0; }
 .nav-tools { flex: none; box-sizing: border-box; width: 48px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 10px; border-right: 1px solid var(--line); background: #262626; }
@@ -645,3 +645,11 @@ body:has(#viewer:not([hidden])) { --dock-w: 290px; }
 .bgmenu .sw { width: 24px; height: 24px; padding: 0; border: 2px solid var(--line); border-radius: 50%; cursor: pointer; }
 .bgmenu .sw[aria-pressed=true] { border-color: #fff; box-shadow: 0 0 0 2px var(--blue); }
 .bgmenu input[type=color] { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+/* the editor's header: the page and its labels, then the star and the arrows */
+.log .tag, .crumbs .tag { margin-left: 8px; }
+.ebar .crumbs .tag { display: inline-block; padding: 0 8px; border-radius: 9px; font-size: 11px; line-height: 18px; vertical-align: 1px; }
+.log .tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; font-size: 9px; line-height: 15px; }
+#vround { padding: 0 6px; border: 1px solid var(--line); border-radius: 5px; font-size: 11px; font-weight: 600; line-height: 18px; }
+#vround:empty { display: none; }
+.ebar .pair { gap: 0; }
+#vstar.btn { font-size: 16px; }

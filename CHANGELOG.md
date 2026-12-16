@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Editor header tidied: labels spaced from the title, the round in its own badge.
 - Free select: each drawn area has an ✕ to remove it.
 - Editor tool keys: press E, F, H or Space to toggle the tool, or hold it to borrow it until you let go. Picking no longer opens the chat.
 - Open project and Add project windows ported from the design. The open project is marked, and the screen you were on stays behind the window.
