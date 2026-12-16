@@ -39,36 +39,40 @@
   </div>
 </main>
 </div>
-<section id="viewer" aria-label="Page viewer" hidden>
-  <header class="bar">
+<section id="viewer" class="ed" aria-label="Page viewer" hidden>
+  <header class="ebar">
+    <a id="back" class="backbtn" title="Back (Esc)">&lsaquo; Back</a>
+    <span class="sep"></span>
     <nav class="heading crumbs" aria-label="Breadcrumb"><a id="cproject"></a><i>/</i><a id="csection"></a><i>/</i><h2 id="vname" aria-current="page"></h2></nav>
+    <span class="muted" id="vround"></span>
     <button class="btn icon star" id="vstar" type="button" aria-label="Star this page" aria-pressed="false" title="Star this page"></button>
     <div class="pair"><a class="btn icon" id="prev"><span data-icon="prev"></span></a><a class="btn icon" id="next"><span data-icon="next"></span></a></div>
-    <select class="size" id="zoom" aria-label="Page zoom" title="Page zoom"><option value="auto">Auto zoom</option><option value="100">100%</option><option value="125">125%</option><option value="150">150%</option><option value="175">175%</option><option value="fit">Fit screen</option></select>
-    <button class="btn" id="compare" type="button" aria-pressed="false" hidden>Compare</button>
-    <button class="btn" id="htoggle" type="button" aria-controls="panel" aria-expanded="false"><span data-icon="history"></span>History<small id="hcount"></small></button>
-    <button class="btn chat-toggle" type="button" aria-controls="chat" aria-expanded="false" hidden>Chat</button>
+    <div class="cmpbar">
+      <span class="cmptitle" id="cmptitle"></span>
+      <label class="tog"><input type="checkbox" id="sync"> Move together</label>
+      <div class="vseg" id="cmpbar" role="group" aria-label="Compare view"><button type="button" data-mode="side">Side by side</button><button type="button" data-mode="wipe">Wipe</button><button type="button" data-mode="fade">Fade</button></div>
+      <button type="button" id="cmpagain">Restart both</button>
+      <button type="button" class="done" id="cmpdone">Done</button>
+    </div>
+    <span class="zm">
+      <button type="button" class="zoombtn" id="zbtn" aria-haspopup="dialog" aria-expanded="false">100%</button>
+      <div class="zpop" id="zpop" role="dialog" aria-label="Zoom" hidden>
+        <div class="zrow"><button type="button" id="zout" title="Zoom out (-)" aria-label="Zoom out">&minus;</button><input type="range" id="zslider" min="10" max="400" value="100" aria-label="Zoom"><button type="button" id="zin" title="Zoom in (+)" aria-label="Zoom in">+</button></div>
+        <div class="zrow"><input type="number" id="znum" min="10" max="400" aria-label="Zoom percent"><span class="muted">%</span><button type="button" id="zreset" title="Back to fit (0)">Fit</button><button type="button" id="zfull">100%</button></div>
+        <select class="size" id="zoom" aria-label="Page zoom" title="Page zoom"><option value="auto">Auto zoom</option><option value="100">100%</option><option value="125">125%</option><option value="150">150%</option><option value="175">175%</option><option value="fit">Fit screen</option></select>
+      </div>
+    </span>
+    <button class="chatbtn chat-toggle" type="button" aria-controls="chat" aria-expanded="false" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat</button>
   </header>
   <div class="work">
-    <div class="stage" id="stage"></div>
-    <button type="button" class="btn newround" id="newround" hidden>New round saved. Show it</button>
     <div class="nav-tools" id="navtools" role="toolbar" aria-orientation="vertical" aria-label="Tools">
-      <a id="back" class="rail-back" title="Back (Esc)" aria-label="Back"><span data-icon="back"></span></a>
-      <i class="rail-div"></i>
-      <button type="button" id="pointer" aria-pressed="true" title="Pointer (C)" aria-label="Pointer"><span data-icon="pointer"></span></button>
-      <button type="button" data-pick="element" aria-pressed="false" title="Element (E): click elements to send them with your message; click again to drop one" aria-label="Element"><span data-icon="element"></span></button>
-      <button type="button" data-pick="free" aria-pressed="false" title="Free (F): drag a box over any area to send it with your message" aria-label="Free"><span data-icon="free"></span></button>
-      <button type="button" id="hand" aria-pressed="false" title="Hand (Space): drag to move" aria-label="Hand"><span data-icon="hand"></span></button>
-      <i class="rail-div"></i>
-      <button type="button" id="zin" title="Zoom in (+, or ⌘/Ctrl-scroll)" aria-label="Zoom in">+</button>
-      <button type="button" id="zreset" title="Back to fit (0)">100%</button>
-      <button type="button" id="zout" title="Zoom out (-, or ⌘/Ctrl-scroll)" aria-label="Zoom out">&minus;</button>
-      <button type="button" id="sync" aria-pressed="false" title="Move together: move and zoom both sides as one" aria-label="Move together" hidden><span data-icon="sync"></span></button>
-      <button type="button" id="bg" aria-expanded="false" aria-controls="bgmenu" title="Canvas background" aria-label="Canvas background" hidden><span data-icon="settings"></span></button>
-    </div>
-    <div class="bgmenu" id="bgmenu" role="group" aria-label="Canvas background" hidden>
-      <div><button type="button" data-pattern="dots">Dots</button><button type="button" data-pattern="grid">Grid</button><button type="button" data-pattern="plain">Plain</button></div>
-      <div><button type="button" data-color="" title="Follow light or dark mode">Auto</button><button type="button" data-color="#ffffff" style="background:#ffffff" aria-label="White" title="White"></button><button type="button" data-color="#f4f2ef" style="background:#f4f2ef" aria-label="Paper" title="Paper"></button><button type="button" data-color="#e6ebf7" style="background:#e6ebf7" aria-label="Mist" title="Mist"></button><button type="button" data-color="#2b2d36" style="background:#2b2d36" aria-label="Slate" title="Slate"></button><button type="button" data-color="#101116" style="background:#101116" aria-label="Black" title="Black"></button><input type="color" aria-label="Any colour" title="Any colour"></div>
+      <button type="button" id="pointer" aria-pressed="true" title="Pointer (C)" aria-label="Pointer"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 2-3 6z"/></svg></button>
+      <button type="button" data-pick="element" aria-pressed="false" title="Element (E): click elements to send them with your message; click again to drop one" aria-label="Element"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="2"/><path d="M12 12l8 3-3.5 1.5L15 20z"/></svg></button>
+      <button type="button" data-pick="free" aria-pressed="false" title="Free (F): drag a box over any area to send it with your message" aria-label="Free"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 3"/></svg></button>
+      <button type="button" id="hand" aria-pressed="false" title="Hand (Space): drag to move" aria-label="Hand"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V5a1.5 1.5 0 013 0v5M11 10V4a1.5 1.5 0 013 0v6M14 10V6a1.5 1.5 0 013 0v7a6 6 0 01-6 6h-1a5 5 0 01-4-2l-3-4a1.5 1.5 0 012.3-1.9L8 13"/></svg></button>
+      <i class="grow"></i>
+      <button type="button" id="bg" aria-expanded="false" aria-controls="bgmenu" title="Canvas settings" aria-label="Canvas settings" hidden><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+      <button type="button" id="htoggle" aria-controls="panel" aria-expanded="false" title="History" aria-label="History"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-6 3-11.2 6.6"/></svg><small id="hcount" hidden></small></button>
     </div>
     <aside class="panel" id="panel" aria-label="History">
       <div>
@@ -76,8 +80,19 @@
         <p class="path" id="path"></p>
         <ol class="log" id="log"></ol>
         <p class="none" id="none" role="status"></p>
+        <footer><button type="button" id="compare" aria-pressed="false" hidden>Compare</button></footer>
       </div>
     </aside>
+    <div class="stage" id="stage"></div>
+    <button type="button" class="btn newround" id="newround" hidden>New round saved. Show it</button>
+    <div class="bgmenu" id="bgmenu" role="dialog" aria-label="Canvas settings" hidden>
+      <b>Pattern</b>
+      <div class="seg"><button type="button" data-pattern="dots">Dots</button><button type="button" data-pattern="grid">Grid</button><button type="button" data-pattern="plain">None</button></div>
+      <b>Size <output></output></b>
+      <input type="range" min="8" max="64" step="4" value="24" aria-label="Grid and dot size">
+      <b>Colour</b>
+      <div class="sws"><button type="button" class="sw" data-color="#1e1e1e" style="background:#1e1e1e" aria-label="Charcoal" title="Charcoal"></button><button type="button" class="sw" data-color="#2b2b33" style="background:#2b2b33" aria-label="Slate" title="Slate"></button><button type="button" class="sw" data-color="#1f2a22" style="background:#1f2a22" aria-label="Forest" title="Forest"></button><button type="button" class="sw" data-color="#e9e7e3" style="background:#e9e7e3" aria-label="Paper" title="Paper"></button><button type="button" class="sw" data-color="#ffffff" style="background:#ffffff" aria-label="White" title="White"></button><input type="color" aria-label="Any colour" title="Any colour"></div>
+    </div>
   </div>
 </section>
 <div id="dock" hidden></div>

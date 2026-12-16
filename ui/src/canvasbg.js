@@ -4,13 +4,13 @@ const dark = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slic
 
 export function backdrop({ stage, button, menu, save, changed }) {
   let project = null, view = { z: 1, x: 0, y: 0 };
-  const now = () => ({ pattern: 'dots', color: '', ...project?.canvas });
-  const color = () => (HEX.test(now().color) ? now().color : document.documentElement.dataset.theme === 'dark' ? '#17161c' : '#f4f2ef');
+  const now = () => ({ pattern: 'dots', color: '', size: 24, ...project?.canvas });
+  const color = () => (HEX.test(now().color) ? now().color : '#1e1e1e');
   const ink = () => (dark(color()) ? 'dark' : 'light');
   // the pattern moves and zooms with the page
   function paint(look = view) {
     view = look;
-    let step = 24 * view.z;
+    let step = now().size * view.z;
     while (step < 12) step *= 2; // zoomed far out, fewer dots
     stage.dataset.pattern = now().pattern;
     stage.dataset.ink = ink();
@@ -20,7 +20,11 @@ export function backdrop({ stage, button, menu, save, changed }) {
     const { pattern, color: chosen } = now();
     menu.querySelectorAll('[data-pattern]').forEach((b) => { b.ariaPressed = b.dataset.pattern === pattern; });
     menu.querySelectorAll('[data-color]').forEach((b) => { b.ariaPressed = b.dataset.color === chosen; });
-    menu.querySelector('input').value = color();
+    menu.querySelector('input[type=color]').value = color();
+    const size = menu.querySelector('input[type=range]');
+    size.value = now().size;
+    size.disabled = now().pattern === 'plain';
+    menu.querySelector('output').textContent = `${now().size} px`;
   }
   function set(more, keep = true) {
     if (!project) return;
@@ -36,7 +40,10 @@ export function backdrop({ stage, button, menu, save, changed }) {
     const b = e.target.closest('button');
     if (b) set('pattern' in b.dataset ? { pattern: b.dataset.pattern } : { color: b.dataset.color });
   };
-  const any = menu.querySelector('input');
+  const size = menu.querySelector('input[type=range]');
+  size.oninput = () => set({ size: Number(size.value) }, false);
+  size.onchange = () => set({ size: Number(size.value) });
+  const any = menu.querySelector('input[type=color]');
   any.oninput = () => set({ color: any.value }, false);
   any.onchange = () => set({ color: any.value });
   addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== button) show(false); });

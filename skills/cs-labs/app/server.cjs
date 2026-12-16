@@ -308,7 +308,9 @@ function change(p, what, value) {
   } else if (what === 'canvas') {
     const pattern = ['dots', 'grid', 'plain'].includes(value.pattern) ? value.pattern : 'dots';
     const color = /^#[0-9a-f]{6}$/i.test(value.color) ? value.color : '';
-    writeJson(path.join(p.root, 'canvas.json'), { pattern, color });
+    // the gap between dots or lines, in pixels; left out while it is the usual 24
+    const size = Math.round(Math.max(8, Math.min(64, Number(value.size) || 24)));
+    writeJson(path.join(p.root, 'canvas.json'), { pattern, color, ...(size !== 24 && { size }) });
   } else if (what === 'starred') {
     // one page at a time, on top of what is there now
     const page = text(value.path, 300);

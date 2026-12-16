@@ -1,6 +1,5 @@
 import './browse.css';
 import './style.css';
-import { lanes, draw } from './graph.js';
 import { backdrop } from './canvasbg.js';
 import { arrange, concerns } from './sidebar.js';
 import { referenceWindow, leaveReference, closePreview } from './reference.js';
@@ -545,10 +544,14 @@ start().then((data) => {
 
   // the viewer: the page runs in a frame under the hub's bar; its picture holds the place until it loads
   let onscreen = ''; // the round in the frame: '' is the current file
+  // V1 is the first saved round
+  const roundOf = (hash) => { const i = past.findIndex((v) => v.hash === hash); return i < 0 ? '' : `V${past.length - i}`; };
+  const named = () => { $('vround').textContent = onscreen ? roundOf(onscreen) : past.length ? `V${past.length}` : ''; };
   function open(p, hash) {
     if (comparing) { load(panes()[0], p, hash); return; } // History picks the older side
     onscreen = hash;
     $('newround').hidden = true;
+    named();
     const frame = el('iframe', { title: p.name, allow: 'autoplay; microphone; clipboard-write' });
     source.frame(frame, p, hash);
     // the picture is dropped once the page has faded in, so it never shows around a page being refitted
@@ -593,7 +596,7 @@ start().then((data) => {
   function frameAll() {
     if (boarded.classList.contains('solo')) return;
     const stage = $('stage'), w = boarded.offsetWidth, h = boarded.offsetHeight;
-    const rail = 72, room = stage.clientWidth - rail - 16;
+    const rail = 16, room = stage.clientWidth - rail * 2;
     const z = Math.max(0.05, Math.min(1, room / w, (stage.clientHeight - 32) / h));
     Object.assign(looks[0], { z, x: rail + (room - w * z) / 2, y: Math.max(16, (stage.clientHeight - h * z) / 2) });
     place();
@@ -640,11 +643,13 @@ start().then((data) => {
     surfaces().forEach((surface, i) => surface.querySelectorAll('iframe').forEach((f) => Object.assign(f.style, { transformOrigin: '0 0', translate: shifted(f, i) ? `${looks[i].x}px ${looks[i].y}px` : '', scale: shifted(f, i) ? String(looks[i].z) : '' })));
     const now = looks[chosen()];
     $('stage').classList.toggle('looking', !comparing && (moved(now) || hand()));
-    $('zreset').textContent = `${Math.round(now.z * 100)}%`;
+    const percent = Math.round(now.z * 100);
+    $('zbtn').textContent = `${percent}%`;
+    $('zslider').value = percent;
+    if (document.activeElement !== $('znum')) $('znum').value = percent;
     $('hand').ariaPressed = hand();
     paintPointer();
-    $('sync').hidden = !comparing;
-    $('sync').ariaPressed = synced;
+    $('sync').checked = synced;
     panes().forEach((x, i) => x.classList.toggle('chosen', synced || i === pick));
     if (boarded) scenery.paint(looks[0]);
   }
@@ -712,9 +717,16 @@ start().then((data) => {
   $('zin').onclick = () => zoomBy(1.25);
   $('zout').onclick = () => zoomBy(1 / 1.25);
   $('zreset').onclick = rest;
+  const zoomTo = (percent) => zoomBy(Math.max(10, Math.min(400, percent)) / 100 / looks[chosen()].z);
+  $('zfull').onclick = () => zoomTo(100);
+  $('zslider').oninput = () => zoomTo(Number($('zslider').value));
+  $('znum').onchange = () => zoomTo(Number($('znum').value) || 100);
+  const zooming = (open) => { $('zpop').hidden = !open; $('zbtn').ariaExpanded = String(open); };
+  $('zbtn').onclick = () => zooming($('zpop').hidden);
+  addEventListener('pointerdown', (e) => { if (!$('zpop').hidden && !e.target.closest('.zm')) zooming(false); });
   // syncing starts from the side last looked at; after that whatever moves one moves the other
   $('sync').onclick = () => {
-    synced = !synced;
+    synced = $('sync').checked;
     if (synced) looks[1 - pick] = { ...looks[pick] };
     place();
   };
@@ -791,6 +803,7 @@ start().then((data) => {
     frame.onload = () => frame.classList.add('ready');
     frame.dataset.hash = hash;
     pane.querySelector('select').value = hash;
+    marks();
     pane.querySelector('.body').replaceChildren(frame);
     fit(pane);
     arm();
@@ -810,7 +823,7 @@ start().then((data) => {
     const stage = $('stage');
     stage.dataset.mode = next;
     stage.classList.toggle('over', next !== 'side');
-    for (const b of stage.querySelectorAll('.cmp-bar [data-mode]')) b.ariaPressed = String(b.dataset.mode === next);
+    for (const b of $('cmpbar').querySelectorAll('[data-mode]')) b.ariaPressed = String(b.dataset.mode === next);
     stage.querySelector('.cmp-slider').hidden = next === 'side';
     stage.querySelector('.cmp-divider').hidden = next !== 'wipe';
     if (next !== 'side') { synced = true; looks[1 - pick] = { ...looks[pick] }; } // laid over each other, they have to move as one
@@ -822,26 +835,18 @@ start().then((data) => {
     const pane = (label) => {
       const select = el('select', { className: 'size', ariaLabel: label });
       choices(select);
-      const box = el('div', { className: 'pane' }, el('header', {}, el('b', { textContent: label }), select), el('div', { className: 'body' }), el('span', { className: 'ab', textContent: label }));
-      select.onchange = () => load(box, p, select.value);
+      select.hidden = true; // holds which round the side shows; History's A and B set it
+      const box = el('div', { className: 'pane' }, el('header', {}, el('span', { className: `sign ${label.toLowerCase()}` }, el('i', { textContent: label }), el('b', {})), select), el('div', { className: 'body' }));
       box.addEventListener('pointerenter', () => choose(panes().indexOf(box)));
       return box;
     };
     const before = pane('A'), after = pane('B');
-    // both start again together, so two animations can be watched in step
-    const again = el('button', { type: 'button', className: 'btn', textContent: 'Restart both', onclick: () => panes().forEach((x) => load(x, p, x.querySelector('select').value)) });
-    after.querySelector('header').append(again);
     stage.classList.remove('full', 'moving');
     stage.classList.add('compare');
     stage.style.setProperty('--poster', 'none');
     const slider = el('input', { type: 'range', className: 'cmp-slider', min: 0, max: 100, value: 50, ariaLabel: 'Wipe or fade amount', hidden: true });
     slider.oninput = () => { stage.style.setProperty('--cut', `${slider.value}%`); stage.style.setProperty('--mix', slider.value); };
-    const bar = el('div', { className: 'cmp-bar', role: 'group', ariaLabel: 'Compare view' }, ...[['side', 'Side by side'], ['wipe', 'Wipe'], ['fade', 'Fade']].map(([value, text]) => {
-      const b = el('button', { type: 'button', textContent: text, onclick: () => mode(value) });
-      b.dataset.mode = value;
-      return b;
-    }), slider);
-    stage.replaceChildren(before, after, el('i', { className: 'cmp-divider', hidden: true }), bar);
+    stage.replaceChildren(before, after, el('i', { className: 'cmp-divider', hidden: true }), slider);
     stage.style.setProperty('--cut', '50%');
     stage.style.setProperty('--mix', '50');
     load(before, p, (past[1] || past[0]).hash);
@@ -849,20 +854,38 @@ start().then((data) => {
     arm();
     mode('side');
   }
+  // which side each row of History is on, and the signs over the sides
+  function marks() {
+    if (!comparing || panes().length < 2) return;
+    const [a, b] = panes().map((x) => x.querySelector('select').value);
+    const name = (hash) => roundOf(hash) || 'Current';
+    for (const row of $('log').children) {
+      for (const [side, hash] of [['a', a], ['b', b]]) {
+        const on = row.dataset.hash === hash;
+        row.classList.toggle(`is${side.toUpperCase()}`, on);
+        row.querySelector(`.ab .${side}`).ariaPressed = String(on);
+      }
+    }
+    panes().forEach((x, i) => { x.querySelector('.sign b').textContent = name(i ? b : a); });
+    $('cmptitle').textContent = `Compare ${name(a)} to ${name(b)}`;
+  }
+  for (const b of $('cmpbar').querySelectorAll('[data-mode]')) b.onclick = () => mode(b.dataset.mode);
+  $('cmpagain').onclick = () => panes().forEach((x) => load(x, viewing, x.querySelector('select').value));
+  $('cmpdone').onclick = () => $('compare').click();
   function comparison(on) {
     comparing = on;
+    $('viewer').classList.toggle('comparing', on);
     $('compare').ariaPressed = on;
     $('zoom').hidden = on;
     if (on) board(null);
     forget();
-    $('sync').hidden = !on;
     if (!on) { $('stage').classList.remove('compare', 'over'); delete $('stage').dataset.mode; }
   }
   $('compare').onclick = () => {
     if (!viewing) return;
     comparison(!comparing);
-    if (comparing) { panel(false); compare(viewing); return; }
-    $('log').querySelectorAll('button').forEach((b, i) => b.toggleAttribute('aria-current', i === 0)); // back on the current file
+    if (comparing) { panel(true); compare(viewing); return; }
+    $('log').querySelectorAll('.commit').forEach((b, i) => b.toggleAttribute('aria-current', i === 0)); // back on the current file
     open(viewing, '');
   };
 
@@ -885,31 +908,33 @@ start().then((data) => {
       const final = /^final:\s*/i.test(name);
       const title = el('b', { textContent: name.replace(/^final:\s*/i, '') });
       if (final) title.append(el('span', { className: 'tag final', textContent: 'final' }));
-      if (n) title.prepend(el('i', { className: 'vn', textContent: `V${n}` }));
       const text = el('span', {}, title, el('small', { textContent: meta }));
       const desc = el('span', { className: 'desc', textContent: body || '', hidden: true });
       if (body) text.append(desc);
       if (branches.length) text.append(el('span', { className: 'branches' }, ...branches.map((b) => el('i', { textContent: b }))));
-      const button = el('button', { type: 'button' }, text);
+      const button = el('button', { type: 'button', className: 'commit' }, el('i', { className: 'node', textContent: n ? `V${n}` : '•' }), text);
       if (!hash) button.setAttribute('aria-current', 'true');
       button.onclick = () => {
+        if (comparing) return; // A and B choose here
         desc.hidden = !desc.hidden;
         if (button.hasAttribute('aria-current')) return;
-        $('log').querySelectorAll('button').forEach((b) => b.removeAttribute('aria-current'));
+        $('log').querySelectorAll('.commit').forEach((b) => b.removeAttribute('aria-current'));
         button.setAttribute('aria-current', 'true');
         open(p, hash);
       };
-      return el('li', {}, button);
+      const side = (which, i) => el('button', { type: 'button', className: which, textContent: which.toUpperCase(), title: i ? 'Compare to this round' : 'Compare from this round', onclick: () => load(panes()[i], p, hash) });
+      const row = el('li', {}, button, el('span', { className: 'ab' }, side('a', 0), side('b', 1)));
+      row.dataset.hash = hash;
+      return row;
     };
     const current = node('', 'Current file', `Edited ${when(p.edited)}`, []);
     $('path').textContent = p.path;
-    $('log').style.removeProperty('--lanes');
     $('log').replaceChildren(current);
     $('hcount').textContent = '';
     $('none').textContent = 'Loading…';
     past = [];
     $('compare').hidden = true;
-    source.history(p).then(({ branch, tip, commits }) => {
+    source.history(p).then(({ branch, commits }) => {
       if (viewing !== p) return;
       $('hcount').textContent = commits.length || '';
       $('none').textContent = commits.length ? '' : 'No saved versions yet.';
@@ -917,14 +942,12 @@ start().then((data) => {
       past = commits;
       $('compare').hidden = false;
       $('path').textContent = `${p.path} · on ${branch}`;
-      const { rows, width } = lanes(commits, tip);
-      $('log').style.setProperty('--lanes', width);
-      $('log').append(...commits.map((v, i) => node(v.hash, v.subject, `v${commits.length - i} · ${when(v.at)} · ${v.hash}`, v.branches, commits.length - i, v.body)));
-      [...$('log').children].forEach((li, i) => li.firstChild.insertAdjacentHTML('afterbegin', draw(rows[i], i === 0)));
+      $('log').append(...commits.map((v, i) => node(v.hash, v.subject, `${when(v.at)} · ${v.hash}`, v.branches, commits.length - i, v.body)));
+      named();
       if (comparing) panes().forEach((pane) => choices(pane.querySelector('select')));
       else if (onscreen) { // the list was read again: the older round on screen stays marked
         const marked = commits.findIndex((v) => v.hash === onscreen);
-        [...$('log').querySelectorAll('button')].forEach((b, i) => b.toggleAttribute('aria-current', i === marked + 1));
+        [...$('log').querySelectorAll('.commit')].forEach((b, i) => b.toggleAttribute('aria-current', i === marked + 1));
       }
     }).catch(() => { if (viewing === p) $('none').textContent = 'History is unavailable. Check the server, then reopen the page.'; });
   }
