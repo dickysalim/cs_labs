@@ -35,6 +35,24 @@ function small(p, png, width = 640) {
 const thumbFile = (p, page) => path.join(hub.thumbs(p), `${idOf(page.file)}.png`);
 const hidden = (p, page) => (p.private || []).includes(page.file);
 
+// a picture a page loads from the web, as a data URL: the desktop app lets a page load nothing from outside.
+// Fetched once, https pictures only, and kept in the lab's cache. Null leaves the address as it was.
+function remote(p, url, until) {
+  const made = path.join(p.root, '.cs-labs', 'cache', `${crypto.createHash('sha1').update(url).digest('hex')}.url`);
+  if (fs.existsSync(made)) return fs.readFileSync(made, 'utf8');
+  const left = Math.ceil((until - Date.now()) / 1000);
+  if (left <= 0) return null;
+  const part = `${made}.part`;
+  try {
+    fs.mkdirSync(path.dirname(made), { recursive: true });
+    const type = execFileSync('curl', ['-sSfL', '--proto', '=https', '--proto-redir', '=https', '--max-time', String(Math.min(left, 15)), '--max-filesize', '5000000', '-w', '%{content_type}', '-o', part, '--', url], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().split(';')[0].trim();
+    if (!/^image\/(jpeg|png|webp|gif|avif|svg\+xml)$/.test(type)) return null;
+    const data = `data:${type};base64,${fs.readFileSync(part).toString('base64')}`;
+    fs.writeFileSync(made, data);
+    return data;
+  } catch { return null; } finally { fs.rmSync(part, { force: true }); }
+}
+
 // ---------- a page as one document: its local scripts, styles and pictures are written into it ----------
 function bundle(p, rel, hash) {
   const source = (name) => (hash ? hub.at(p, hash, name) : fs.readFileSync(path.join(p.root, name)));
@@ -78,6 +96,8 @@ function bundle(p, rel, hash) {
     const file = locate(ref);
     return file ? `<style>${assets(read(file).toString())}</style>` : m;
   });
+  const until = Date.now() + 30000; // for all the pictures of one page
+  html = html.replace(/(<img\b[^>]*?\ssrc=["']|url\(["']?)(https:\/\/[^"'\s)<>]+)/g, (m, before, url) => before + (remote(p, url.replace(/&amp;/g, '&'), until) ?? url));
   // The page runs in a sandbox with no storage of its own, and its links to other lab pages ask the app to open them.
   const shim = `<script>for (const k of ['localStorage', 'sessionStorage']) { try { window[k].length; } catch { const m = new Map(); Object.defineProperty(window, k, { value: { getItem: (n) => (m.has(n) ? m.get(n) : null), setItem: (n, v) => m.set(n, String(v)), removeItem: (n) => m.delete(n), clear: () => m.clear() } }); } }
 addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href'); if (h.startsWith('#') || /^[a-z]+:/i.test(h) || !/\\.html([?#]|$)/.test(h)) return; e.preventDefault(); parent.postMessage({ csLabsOpen: h.split(/[?#]/)[0].split('/').pop() }, '*'); });</script>`;
@@ -148,22 +168,24 @@ const ops = {
   },
 };
 
-let input = '';
-process.stdin.on('data', (d) => { input += d; });
-process.stdin.on('end', () => {
-  let answer;
-  try {
-    const request = JSON.parse(input);
-    if (!Object.hasOwn(ops, request.op)) throw new Error('unknown request');
-    answer = ops[request.op](request);
-  } catch (error) {
-    answer = { error: error.message };
-  }
-  fs.mkdirSync(ANSWERS, { recursive: true, mode: 0o700 });
-  fs.chmodSync(ANSWERS, 0o700);
-  // answers nobody collected
-  for (const f of fs.readdirSync(ANSWERS)) if (f.startsWith('answer-') && Date.now() - fs.statSync(path.join(ANSWERS, f)).mtimeMs > 600000) fs.rmSync(path.join(ANSWERS, f), { force: true });
-  const file = path.join(ANSWERS, `answer-${crypto.randomUUID()}.json`);
-  fs.writeFileSync(file, JSON.stringify(answer), { mode: 0o600 });
-  process.stdout.write(file);
-});
+if (require.main === module) {
+  let input = '';
+  process.stdin.on('data', (d) => { input += d; });
+  process.stdin.on('end', () => {
+    let answer;
+    try {
+      const request = JSON.parse(input);
+      if (!Object.hasOwn(ops, request.op)) throw new Error('unknown request');
+      answer = ops[request.op](request);
+    } catch (error) {
+      answer = { error: error.message };
+    }
+    fs.mkdirSync(ANSWERS, { recursive: true, mode: 0o700 });
+    fs.chmodSync(ANSWERS, 0o700);
+    // answers nobody collected
+    for (const f of fs.readdirSync(ANSWERS)) if (f.startsWith('answer-') && Date.now() - fs.statSync(path.join(ANSWERS, f)).mtimeMs > 600000) fs.rmSync(path.join(ANSWERS, f), { force: true });
+    const file = path.join(ANSWERS, `answer-${crypto.randomUUID()}.json`);
+    fs.writeFileSync(file, JSON.stringify(answer), { mode: 0o600 });
+    process.stdout.write(file);
+  });
+} else module.exports = { bundle };
