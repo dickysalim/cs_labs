@@ -25,6 +25,7 @@
 .qa .bubble.them { align-self: flex-start; max-width: 100%; background-color: rgba(255,255,255,.97); color: #1c1c1f; border-bottom-left-radius: 6px; }
 .qa .bubble.rich { align-self: stretch; }
 .qa .text > * { margin: 0; }
+.qa .text p { color: inherit; } /* the app greys paragraphs; here the bubble says */
 .qa .text > * + * { margin-top: 8px; }
 .qa .text p, .qa .text blockquote { white-space: pre-line; text-wrap: pretty; }
 .qa .text ul, .qa .text ol { padding-left: 18px; }
