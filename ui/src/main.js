@@ -1076,6 +1076,8 @@ start().then((data) => {
     if (!paths.includes(file)) return;
     p.edited = Date.now();
     if (comparing) panes().forEach((pane) => { if (!pane.querySelector('select').value) load(pane, p, ''); });
+    // the new round shows itself. An older round in view, or a mockup opened full, is left alone and offered it
+    else if (!onscreen && !$('stage').querySelector('iframe.solo')) open(p, '');
     else if (!onscreen) offer(p);
   };
   function offer(p) {

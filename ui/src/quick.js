@@ -89,7 +89,7 @@ function glazier() {
 
 // Bubbles fade where there is more to scroll to. Each one is masked itself: a mask on the list would flatten the glass
 function fade(list) {
-  const edge = 44, tall = list.clientHeight, above = list.scrollTop > 1, below = list.scrollTop + tall < list.scrollHeight - 1;
+  const edge = 24, tall = list.clientHeight, above = list.scrollTop > 1, below = list.scrollTop + tall < list.scrollHeight - 1;
   for (const n of list.children) {
     const at = n.offsetTop - list.scrollTop;
     const cut = (above && at < edge) || (below && at + n.offsetHeight > tall - edge);
@@ -114,9 +114,10 @@ export function quickBox({ send, pick, drop, shut }) {
   const nobody = el('p', { className: 'note none', textContent: 'No agent is listening. Ask yours to “listen to the CS Labs chat”.', hidden: true });
   const go = el('button', { type: 'button', className: 'send', textContent: 'Send' });
   const bad = el('p', { className: 'note bad', role: 'alert', hidden: true });
-  const box = el('div', { className: 'qa', role: 'dialog', ariaLabel: 'Quick ask' }, x, talk, chips, field, el('div', { className: 'row' }, to, nobody, go), bad);
+  const grip = el('button', { type: 'button', className: 'grip', title: 'Drag to move', ariaLabel: 'Move the chat', tabIndex: -1 }, el('i', {}));
+  const box = el('div', { className: 'qa', role: 'dialog', ariaLabel: 'Quick ask' }, el('div', { className: 'top' }, grip, x), talk, chips, field, el('div', { className: 'row' }, to, nobody, go), bad);
   document.body.append(box);
-  for (const n of [x, chips, field, button, menu, nobody, go, bad]) glass.observe(n);
+  for (const n of [grip, x, chips, field, button, menu, nobody, go, bad]) glass.observe(n);
 
   const atEnd = () => talk.scrollHeight - talk.scrollTop - talk.clientHeight < 60;
   const newest = () => { talk.scrollTop = talk.scrollHeight; fade(talk); };
@@ -144,6 +145,25 @@ export function quickBox({ send, pick, drop, shut }) {
     } else if (!menu.hidden) move(menu, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(6px) scale(.94)' }], { duration: 130, easing: 'ease-in' }).finished.then(() => { menu.hidden = true; });
   }
   button.onclick = () => show(menu.hidden);
+
+  // the grip moves the whole chat; it stays inside the window, and the list takes the room there then is
+  grip.onpointerdown = (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault(); // the field keeps the keys
+    grip.setPointerCapture(e.pointerId);
+    const from = { x: e.clientX, y: e.clientY, left: box.offsetLeft, foot: parseFloat(box.style.bottom) || 12 };
+    const within = (v, high) => Math.max(12, Math.min(v, high));
+    grip.onpointermove = (m) => Object.assign(box.style, {
+      left: `${within(from.left + m.clientX - from.x, innerWidth - box.offsetWidth - 12)}px`,
+      bottom: `${within(from.foot - (m.clientY - from.y), innerHeight - box.offsetHeight - 12)}px`,
+    });
+    grip.onpointerup = grip.onpointercancel = () => {
+      grip.onpointermove = null;
+      const rest = box.offsetHeight - talk.offsetHeight + MAX - field.offsetHeight;
+      talk.style.maxHeight = `${Math.max(140, Math.min(360, innerHeight - parseFloat(box.style.bottom) - rest - 12))}px`;
+      fade(talk);
+    };
+  };
 
   let ready = false; // the first drawing comes in as one; after it, only what is new moves
   let drawn = { who: '', chips: '', talk: '' };
@@ -214,7 +234,7 @@ export function quickBox({ send, pick, drop, shut }) {
     if (follow) requestAnimationFrame(() => { talk.scrollTo({ top: talk.scrollHeight, behavior: still || !ready ? 'auto' : 'smooth' }); fade(talk); });
   }
 
-  const pieces = () => [...box.querySelectorAll('.x, .bubble, .typing, .chips, textarea, .to > button, .send, .note')].filter((n) => n.offsetWidth);
+  const pieces = () => [...box.querySelectorAll('.grip, .x, .bubble, .typing, .chips, textarea, .to > button, .send, .note')].filter((n) => n.offsetWidth);
 
   function submit() {
     const text = field.value.trim();
