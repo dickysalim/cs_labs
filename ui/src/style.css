@@ -573,3 +573,6 @@ div.session { color: var(--muted); }
 #chat .msg small { display: block; margin-bottom: 2px; font-size: 11px; opacity: .75; }
 #chat .compose .about, #chat .compose .problem { font-size: 12px; color: var(--muted); }
 #chat .compose .problem { color: #ff8a8a; }
+/* one column that never grows past the dock: long names are cut short, not pushed off the right edge */
+#chat .view-list, #chat .view-thread { grid-template-columns: minmax(0, 1fr); }
+#chat .view-list > *, #chat .view-thread > * { min-width: 0; }
