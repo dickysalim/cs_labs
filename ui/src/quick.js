@@ -20,6 +20,35 @@ const NS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
 let defs = null;
 const lenses = new Set();
+// map:start
+// flat everywhere but the rim, so only the rim is worked out: this runs for every new size of pane
+function bend(data, w, h, r, rim) {
+  new Uint32Array(data.buffer).fill(new Uint32Array(new Uint8ClampedArray([128, 128, 128, 255]).buffer)[0]);
+  const reach = Math.ceil(Math.max(rim, r)); // no rim pixel lies further in than this from the straight edges
+  for (let y = 0; y < h; y += 1) {
+    const inner = y > reach && y < h - reach;
+    for (let x = 0; x < w; x += 1) {
+      if (inner && x === reach + 1 && w - reach > x) x = w - reach;
+      const cx = Math.min(Math.max(x, r), w - r), cy = Math.min(Math.max(y, r), h - r);
+      let nx = x - cx, ny = y - cy, d;
+      if (nx || ny) {
+        const len = Math.hypot(nx, ny);
+        d = r - len; nx /= len; ny /= len;
+      } else {
+        // the nearest edge; a tie goes to the left, then the right, then the top
+        d = x; nx = -1;
+        if (w - x < d) { d = w - x; nx = 1; }
+        if (y < d) { d = y; nx = 0; ny = -1; }
+        if (h - y < d) { d = h - y; nx = 0; ny = 1; }
+      }
+      if (d >= rim) continue;
+      const k = (1 - (d > 0 ? d : 0) / rim) ** 2, i = (y * w + x) * 4;
+      data[i] = 128 - nx * k * 127;
+      data[i + 1] = 128 - ny * k * 127;
+    }
+  }
+}
+// map:end
 function lens(w, h, r) {
   const key = `lg-${w}-${h}-${r}`;
   if (lenses.has(key)) return key;
@@ -30,17 +59,7 @@ function lens(w, h, r) {
   const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
   const paint = canvas.getContext('2d');
   const map = paint.createImageData(w, h);
-  const rim = Math.min(16, h / 2);
-  for (let y = 0; y < h; y += 1) {
-    for (let x = 0; x < w; x += 1) {
-      const cx = Math.min(Math.max(x, r), w - r), cy = Math.min(Math.max(y, r), h - r);
-      let nx = x - cx, ny = y - cy, d;
-      const len = Math.hypot(nx, ny);
-      if (len > 0) { d = r - len; nx /= len; ny /= len; } else [d, nx, ny] = [[x, -1, 0], [w - x, 1, 0], [y, 0, -1], [h - y, 0, 1]].sort((a, b) => a[0] - b[0])[0];
-      const k = d < rim ? (1 - Math.max(0, d) / rim) ** 2 : 0;
-      map.data.set([128 - nx * k * 127, 128 - ny * k * 127, 128, 255], (y * w + x) * 4);
-    }
-  }
+  bend(map.data, w, h, r, Math.min(16, h / 2));
   paint.putImageData(map, 0, 0);
   const filter = svg('filter', { id: key, x: 0, y: 0, width: w, height: h, filterUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' });
   filter.append(svg('feImage', { href: canvas.toDataURL(), x: 0, y: 0, width: w, height: h, result: 'map' }), svg('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', scale: 34, xChannelSelector: 'R', yChannelSelector: 'G' }));

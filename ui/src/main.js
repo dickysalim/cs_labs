@@ -799,17 +799,22 @@ start().then((data) => {
     if (!viewing || !msg) return;
     const frame = [...$('stage').querySelectorAll('iframe')].find((f) => f.contentWindow === e.source);
     if (!frame) return;
+    // only where the pointer is: it comes with every move, so it does nothing else, such as choosing a side
+    if (msg.type === 'at') {
+      const spot = !frame.classList.contains('solo') && inWindow(frame, msg);
+      if (spot) { mouse = spot.at || mouse; clear = spot.avoid; }
+      return;
+    }
     if (comparing) choose(panes().findIndex((x) => x.contains(frame)));
     // an alternative opened on its own takes the whole stage, and the view behind it stays as it was
     if (msg.type === 'full') { frame.classList.toggle('solo', !!msg.on); $('stage').scrollTop = 0; place(); if (!msg.on) sized(); return; }
-    if (frame.classList.contains('solo') && ['pan', 'zoom', 'space', 'key', 'keyup', 'size', 'at'].includes(msg.type)) return;
+    if (frame.classList.contains('solo') && ['pan', 'zoom', 'space', 'key', 'keyup', 'size'].includes(msg.type)) return;
     if (msg.type === 'picked' || msg.type === 'unpicked') used();
     if (msg.type === 'picked') talk.picked({ ...msg.pick, commit: (comparing ? frame.closest('.body')?.parentElement.querySelector('select')?.value : onscreen) || undefined });
     else if (msg.type === 'pickend') talk.stopPointing();
     else if (msg.type === 'unpicked') talk.unpick(String(msg.id));
     else if (msg.type === 'space') (msg.down ? keyDown : keyUp)(' ');
     else if (msg.type === 'keyup') keyUp(String(msg.key).toLowerCase());
-    else if (msg.type === 'at') { const spot = inWindow(frame, msg); if (spot?.at) mouse = spot.at; if (spot) clear = spot.avoid; }
     else if (msg.type === 'key') shortcut(String(msg.key), inWindow(frame, msg));
     else if (msg.type === 'size' && frame === boarded) {
       Object.assign(frame.style, { width: `${Number(msg.w) || 1440}px`, height: `${Number(msg.h) || 800}px` });
