@@ -26,9 +26,13 @@
       if (e.target.closest?.('button, a')) return;
       e.preventDefault();
       if (!e.repeat) say({ type: 'space', down: true });
-    } else if (['h', 'H', '+', '=', '-', '0', 'c', 'C', 'e', 'E', 'f', 'F', 'q', 'Q'].includes(e.key)) say({ type: 'key', key: e.key });
+    } else if (['h', 'H', '+', '=', '-', '0', 'c', 'C', 'e', 'E', 'f', 'F', 'q', 'Q'].includes(e.key) && !(e.repeat && 'hHeEfF'.includes(e.key))) say({ type: 'key', key: e.key });
   });
-  addEventListener('keyup', (e) => { if (e.key === ' ') say({ type: 'space', down: false }); });
+  // a tool key held down borrows its tool, so the app hears it let go too
+  addEventListener('keyup', (e) => {
+    if (e.key === ' ') say({ type: 'space', down: false });
+    else if (['h', 'H', 'e', 'E', 'f', 'F'].includes(e.key)) say({ type: 'keyup', key: e.key });
+  });
   // Esc goes to the app only when the page had no use for it: not typing, not pointing, not opened full
   addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !e.isTrusted || typing(e.target) || picking || document.documentElement.hasAttribute('data-lab-full')) return;

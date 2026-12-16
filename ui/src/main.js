@@ -632,8 +632,8 @@ start().then((data) => {
   // sheet laid over it does the dragging. In compare each side has its own view: whichever one the pointer is on.
   const fresh = () => ({ z: 1, x: 0, y: 0 });
   let looks = [fresh(), fresh()], pick = 0, synced = false;
-  let tool = false, spaced = false; // the Hand button, and the space bar held down
-  const hand = () => tool || spaced;
+  let tool = false; // the hand
+  const hand = () => tool;
   const surfaces = () => (comparing ? panes().map((x) => x.querySelector('.body')) : [$('stage')]);
   const chosen = () => (comparing ? pick : 0);
   const targets = () => (!comparing ? [0] : synced ? [0, 1] : [pick]);
@@ -708,10 +708,9 @@ start().then((data) => {
     $('stage').scrollTop = 0;
     surfaces().forEach((surface, i) => surface.append(sheet(i)));
   }
-  const borrow = (down) => { if (spaced !== down) { spaced = down; arm(); place(); } };
   const holding = () => { tool = !tool; if (tool) talk.stopPointing(); arm(); place(); };
   $('hand').onclick = holding;
-  $('pointer').onclick = () => { talk.stopPointing(); if (hand()) { tool = false; spaced = false; arm(); place(); } };
+  $('pointer').onclick = () => { talk.stopPointing(); if (hand()) { tool = false; arm(); place(); } };
   function paintPointer() { $('pointer').ariaPressed = String(!hand() && !talk.pointing()); }
   document.addEventListener('pointing', paintPointer);
   dropHand = () => { if (tool) holding(); };
@@ -731,25 +730,49 @@ start().then((data) => {
     if (synced) looks[1 - pick] = { ...looks[pick] };
     place();
   };
+  // Tool keys: a press toggles the tool; held down, it is borrowed and the one before comes back on release.
+  const TOOL_KEYS = { ' ': 'hand', h: 'hand', e: 'element', f: 'free' };
+  const inHand = () => (tool ? 'hand' : talk.pointing() || 'pointer');
+  function use(name) {
+    if (inHand() === name) return;
+    (name === 'pointer' || name === 'hand' ? $(name) : document.querySelector(`[data-pick=${name}]`)).click();
+  }
+  let held = null; // the tool key that is down
+  function keyDown(key) {
+    const name = TOOL_KEYS[key];
+    if (!name || held?.key === key) return;
+    const now = inHand();
+    held = { key, from: held ? held.from : now, was: now === name, at: performance.now(), used: false };
+    use(name);
+  }
+  function keyUp(key) {
+    if (held?.key !== key) return;
+    const { from, was, at, used } = held;
+    held = null;
+    if (used || performance.now() - at > 300) use(from);
+    else if (was) use('pointer');
+  }
+  const drop = () => { if (held) { use(held.from); held = null; } }; // the release was never heard
+  const used = () => { if (held) held.used = true; };
+  addEventListener('pointerdown', used, true);
   const shortcut = (key) => {
-    if (key === 'h' || key === 'H') holding();
+    if (TOOL_KEYS[key.toLowerCase()]) keyDown(key.toLowerCase());
     else if (key === '+' || key === '=') zoomBy(1.25);
     else if (key === '-') zoomBy(1 / 1.25);
     else if (key === '0') rest();
     else if (key === 'c' || key === 'C') $('pointer').click();
-    else if (key === 'e' || key === 'E') document.querySelector('[data-pick=element]').click();
-    else if (key === 'f' || key === 'F') document.querySelector('[data-pick=free]').click();
     else if (key === 'q' || key === 'Q') talk.quick(true);
     else if (key === 'Escape') escape();
   };
   const typing = (e) => e.target.closest?.('input, select, textarea');
   addEventListener('keydown', (e) => {
     if (!viewing || typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === ' ') { if (!e.target.closest?.('button, a')) { e.preventDefault(); borrow(true); } }
+    if (e.repeat && TOOL_KEYS[e.key.toLowerCase()]) { e.preventDefault(); return; }
+    if (e.key === ' ') { if (e.target.closest?.('#navtools') || !e.target.closest?.('button, a')) { e.preventDefault(); keyDown(' '); } }
     else if (e.key !== 'Escape') { if (e.key === 'q' || e.key === 'Q') e.preventDefault(); shortcut(e.key); } // Esc is read below; a page passes its own here
   });
-  addEventListener('keyup', (e) => { if (e.key === ' ') borrow(false); });
-  addEventListener('blur', () => { if (!$('stage').contains(document.activeElement)) borrow(false); });
+  addEventListener('keyup', (e) => { if (e.key === ' ' && e.target.closest?.('#navtools')) e.preventDefault(); keyUp(e.key.toLowerCase()); });
+  addEventListener('blur', () => { if (!$('stage').contains(document.activeElement)) drop(); });
   // ⌘/Ctrl-scroll over the stage around the pages: zoom the view, never the whole app
   $('stage').addEventListener('wheel', (e) => { if (viewing && (boarded || e.ctrlKey || e.metaKey)) wheel(e, chosen()); }, { passive: false });
   // the same gestures from inside a page
@@ -761,11 +784,13 @@ start().then((data) => {
     if (comparing) choose(panes().findIndex((x) => x.contains(frame)));
     // an alternative opened on its own takes the whole stage, and the view behind it stays as it was
     if (msg.type === 'full') { frame.classList.toggle('solo', !!msg.on); $('stage').scrollTop = 0; place(); if (!msg.on) sized(); return; }
-    if (frame.classList.contains('solo') && ['pan', 'zoom', 'space', 'key', 'size'].includes(msg.type)) return;
+    if (frame.classList.contains('solo') && ['pan', 'zoom', 'space', 'key', 'keyup', 'size'].includes(msg.type)) return;
+    if (msg.type === 'picked' || msg.type === 'unpicked') used();
     if (msg.type === 'picked') talk.picked({ ...msg.pick, commit: (comparing ? frame.closest('.body')?.parentElement.querySelector('select')?.value : onscreen) || undefined });
     else if (msg.type === 'pickend') talk.stopPointing();
     else if (msg.type === 'unpicked') talk.unpick(String(msg.id));
-    else if (msg.type === 'space') borrow(!!msg.down);
+    else if (msg.type === 'space') (msg.down ? keyDown : keyUp)(' ');
+    else if (msg.type === 'keyup') keyUp(String(msg.key).toLowerCase());
     else if (msg.type === 'key') shortcut(String(msg.key));
     else if (msg.type === 'size' && frame === boarded) {
       Object.assign(frame.style, { width: `${Number(msg.w) || 1440}px`, height: `${Number(msg.h) || 800}px` });
@@ -786,7 +811,7 @@ start().then((data) => {
       zoomBy(magnify(Number(msg.dy) || 0), r.left - box.left + (Number(msg.x) || 0) * k, r.top - box.top + (Number(msg.y) || 0) * k);
     }
   });
-  const forget = () => { looks = [fresh(), fresh()]; pick = 0; synced = false; tool = false; spaced = false; };
+  const forget = () => { looks = [fresh(), fresh()]; pick = 0; synced = false; tool = false; held = null; };
 
   // compare: two versions of the page side by side, each drawn at laptop width and scaled into its half
   let comparing = false, past = [];

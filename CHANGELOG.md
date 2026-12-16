@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Editor tool keys: press E, F, H or Space to toggle the tool, or hold it to borrow it until you let go. Picking no longer opens the chat.
 - Open project and Add project windows ported from the design. The open project is marked, and the screen you were on stays behind the window.
 - Editor ported from the design: top bar with Back and zoom, tool rail, History beside the page, and compare with A and B picked in History. The canvas now has a dot and grid size, and is charcoal unless you pick a colour.
 - Chat: only your messages sit in a bubble, grey and tighter; the agent's are plain text.

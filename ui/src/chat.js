@@ -34,11 +34,11 @@ export function chatPanel(source, point) {
   dock.append(panel);
 
   let inside = false; // whether one session's chat is shown, not the list
-  function turn(to) {
+  function turn(to, focus = true) {
     inside = to;
     listView.hidden = to;
     threadView.hidden = !to;
-    if (to) { drawn = ''; if (data) draw(); input.focus(); }
+    if (to) { drawn = ''; if (data) draw(); if (focus) input.focus(); }
   }
   back.onclick = () => { turn(false); if (data) draw(); };
 
@@ -239,12 +239,11 @@ export function chatPanel(source, point) {
     readOthers();
   }
   for (const t of toggles) t.onclick = () => open(panel.hidden);
-  // a tool brings up the chat its picks go into
+  // a tool never opens the chat: its picks wait in the session's box
   for (const t of tools) {
     t.onclick = () => {
       const tool = pointing === t.dataset.pick ? '' : t.dataset.pick;
-      if (tool && panel.hidden) open(true);
-      if (tool) turn(true); // the picks show in a chat's box
+      if (tool) turn(true, false); // no focus, so the tool keys keep working
       setPointing(tool);
     };
   }
