@@ -10,21 +10,37 @@ const keep = {
 // point(on, ids) tells the page in view whether to let the person point, and which picks to keep outlined
 export function chatPanel(source, point) {
   const toggles = [...document.querySelectorAll('.chat-toggle')];
-  const state = el('p', { className: 'state', role: 'status' });
-  const log = el('ol', { ariaLive: 'polite' });
-  const halt = el('button', { type: 'button', className: 'btn stop', textContent: 'Stop listening', hidden: true });
+  // the panel is drawn as the design's chat dock: a list of sessions, and one session's chat
+  const state = el('p', { className: 'away', role: 'status', hidden: true });
+  const onpage = el('div', { className: 'onpage', hidden: true });
+  const log = el('div', { className: 'log', ariaLive: 'polite' });
+  const halt = el('button', { type: 'button', className: 'stop', textContent: 'Stop listening', hidden: true });
   const about = el('p', { className: 'about', hidden: true });
-  const who = el('div', { className: 'who', role: 'group', ariaLabel: 'Send to', hidden: true });
+  const who = el('div', { className: 'slist', role: 'group', ariaLabel: 'Chat sessions' });
   const problem = el('p', { className: 'problem', role: 'alert', hidden: true });
   const input = el('textarea', { rows: 3, maxLength: 8000, ariaLabel: 'Message to your agent', placeholder: 'Tell your agent what to change' });
   const tools = [...document.querySelectorAll('[data-pick]')]; // Select and Free form, in the bar under the page
   const chips = el('div', { className: 'picks', hidden: true });
-  const form = el('form', {}, about, chips, input, problem, el('div', { className: 'foot' }, el('button', { type: 'submit', className: 'btn', textContent: 'Send' })));
-  const shut = el('button', { type: 'button', className: 'btn', textContent: 'Close' });
-  const head = el('header', {}, el('b', { textContent: 'Chat' }), halt, shut);
-  const panel = el('aside', { id: 'chat', hidden: true, ariaLabel: 'Chat with your agent' }, head, state, who, log, form);
+  const form = el('form', { className: 'compose' }, about, chips, input, problem, el('div', {}, el('span', { className: 'muted', textContent: 'Enter sends, Shift Enter for a new line' }), el('button', { type: 'submit', className: 'send', textContent: 'Send' })));
+  const shutter = () => el('button', { type: 'button', className: 'x', textContent: '✕', title: 'Close chat', ariaLabel: 'Close chat', onclick: () => open(false) });
+  const back = el('button', { type: 'button', className: 'back', textContent: '‹', title: 'All chat sessions', ariaLabel: 'All chat sessions' });
+  const title = el('b', {});
+  const badge = el('span', {});
+  const listHead = el('div', { className: 'dhead' }, el('h4', { textContent: 'Chat sessions' }), shutter());
+  const listView = el('div', { className: 'view-list' }, listHead, who);
+  const threadView = el('div', { className: 'view-thread' }, el('div', { className: 'dhead' }, back, el('div', { className: 'ttl' }, title, badge), halt, shutter()), el('div', {}, onpage, state), log, form);
+  const panel = el('aside', { id: 'chat', hidden: true, ariaLabel: 'Chat with your agent' }, listView, threadView);
   const dock = document.getElementById('dock');
   dock.append(panel);
+
+  let inside = false; // whether one session's chat is shown, not the list
+  function turn(to) {
+    inside = to;
+    listView.hidden = to;
+    threadView.hidden = !to;
+    if (to) { drawn = ''; if (data) draw(); input.focus(); }
+  }
+  back.onclick = () => { turn(false); if (data) draw(); };
 
   // the dock: fixed to the right of the window; the page steps aside while it is open
   const sync = () => {
@@ -58,32 +74,62 @@ export function chatPanel(source, point) {
   // the agents of every project, grouped by project. Only the open project's can be chosen. The others are read
   // from one call, only while the dock is open and the window is in front, and slowly: each read costs energy.
   let others = [], othersTimer = 0;
-  const NOTE = { listening: 'Listening', working: 'Working', away: 'Busy' };
+  const WORD = { working: 'Working', idle: 'Idle', inactive: 'Busy' };
+  const initials = (name) => name.split(' - ').pop().split(/[\s_-]+/).map((w) => w[0] || '').join('').slice(0, 2).toUpperCase();
+  const modeOf = (a, mine) => (a.listening === false ? 'inactive' : mine && data?.working && (a.name === recipient() || recipient() === '*') ? 'working' : 'idle');
   function choose() {
     const agents = data?.agents || [];
     const to = recipient();
     halt.hidden = !agents.length;
-    halt.textContent = to === '*' ? 'Stop all' : 'Stop listening';
+    halt.textContent = to === '*' ? 'Stop all' : 'Stop';
+    halt.title = to === '*' ? 'Stop all agents listening' : 'Stop listening';
     const rest = others.filter((g) => g.id !== project?.id && g.agents.length);
-    who.hidden = !agents.length && !rest.length;
-    const signature = `${to}|${data?.working}|${agents.map((a) => a.name + a.listening).join()}|${rest.map((g) => g.id + g.agents.map((a) => a.name + a.listening).join()).join()}`;
+    const signature = `${project?.id}|${to}|${data?.working}|${agents.map((a) => a.name + a.listening).join()}|${rest.map((g) => g.id + g.agents.map((a) => a.name + a.listening).join()).join()}`;
     if (who.dataset.drawn === signature) return;
     who.dataset.drawn = signature;
     const row = (a, mine) => {
-      const mode = a.listening === false ? 'away' : mine && data?.working && (a.name === to || to === '*') ? 'working' : 'listening';
-      const b = el(mine ? 'button' : 'div', { className: `session ${mode}` }, el('i', { className: 'ring' }), el('b', { textContent: a.name === '*' ? 'All agents' : a.name }), el('small', { textContent: a.name === '*' ? '' : NOTE[mode] }));
+      const all = a.name === '*';
+      const mode = modeOf(a, mine);
+      const name = all ? 'All agents' : a.name || 'No agent yet';
+      const note = all ? 'Send to every agent here' : !a.name ? 'Ask yours to listen to the CS Labs chat' : mode === 'inactive' ? 'Your message waits until it listens again' : mine ? (mode === 'working' ? 'Working on your message' : 'Listening') : 'Open that project to chat';
+      const b = el('button', { type: 'button', className: 'srow withring', disabled: !mine },
+        el('span', { className: `ring ${mode}`, textContent: all ? '∗' : a.name ? initials(a.name) : '?' }), el('b', { textContent: name, title: name }),
+        el('small', { textContent: !a.name || all ? '' : WORD[mode] }), el('p', { textContent: note }));
       if (mine) {
-        b.type = 'button';
-        b.ariaPressed = String(a.name === to);
-        b.onclick = () => { picked = a.name; drawn = ''; read(); input.focus(); };
+        b.ariaCurrent = String(a.name === to && !!a.name);
+        b.onclick = () => { picked = a.name; turn(true); read(); };
       }
       return b;
     };
-    const mineRows = agents.length > 1 ? [...agents, { name: '*' }] : agents;
+    const mineRows = agents.length > 1 ? [...agents, { name: '*' }] : agents.length ? agents : [{ name: '', listening: false }];
     who.replaceChildren(
-      ...(mineRows.length ? [el('h5', { textContent: project?.name || '' }), ...mineRows.map((a) => row(a, true))] : []),
+      el('h5', { textContent: project?.name || '' }), ...mineRows.map((a) => row(a, true)),
       ...rest.flatMap((g) => [el('h5', { textContent: g.name }), ...g.agents.map((a) => row(a, false))]),
     );
+  }
+  // the head of one chat: who it is, what it is doing, and the page it was last on
+  function head() {
+    const agents = data?.agents || [];
+    const to = recipient();
+    const a = agents.find((x) => x.name === to);
+    title.textContent = to === '*' ? 'All agents' : to || 'No agent yet';
+    title.title = title.textContent;
+    const on = agents.some((x) => x.listening && (to === '*' || x.name === to));
+    const mode = data?.working ? 'working' : on ? 'idle' : 'inactive';
+    badge.className = `ring ${mode}`;
+    badge.title = WORD[mode];
+    badge.textContent = to === '*' ? '∗' : to ? initials(to) : '?';
+    input.placeholder = to && to !== '*' ? `Message ${to}` : 'Tell your agent what to change';
+    badge.hidden = !data;
+    state.textContent = !data || on ? '' : a || to === '*' ? 'Busy. It reads your message when it next listens.' : 'No agent is listening. Ask yours to “listen to the CS Labs chat”.';
+    state.hidden = !state.textContent;
+    const last = (data?.items || []).findLast((m) => m.page);
+    const at = last && project?.pages?.find((x) => x.path === last.page);
+    onpage.hidden = !at;
+    if (at) {
+      onpage.replaceChildren(el('span', {}, `${data.working ? 'Working on' : 'Last on'} `, el('b', { textContent: `${at.round ? `${at.round} · ` : ''}${at.name}` })),
+        el('button', { type: 'button', textContent: 'Go to page', onclick: () => { location.hash = at.hash; } }));
+    }
   }
   async function readOthers() {
     clearTimeout(othersTimer);
@@ -106,29 +152,32 @@ export function chatPanel(source, point) {
   function build(block) {
     if (block.from === 'tool') {
       const n = block.steps.length;
-      return el('li', { className: 'did' }, el('details', {}, el('summary', { textContent: n > 1 ? `${n} steps · ${block.steps.at(-1).text}` : block.steps[0].text }), ...block.steps.map((s) => el('p', { textContent: s.text }))));
+      return el('details', { className: 'did' }, el('summary', { textContent: n > 1 ? `${n} steps · ${block.steps.at(-1).text}` : block.steps[0].text }), ...block.steps.map((s) => el('p', { textContent: s.text })));
     }
     const mine = block.from === 'user';
-    const names = [mine && block.to?.length > 1 && `To ${block.to.join(', ')}`, !mine && block.name, block.page && block.page.split('/').pop().replace(/\.html$/, '')].filter(Boolean);
-    const item = el('li', { className: mine ? 'mine' : block.from === 'note' ? 'recap' : 'said' });
+    const names = [mine && block.to?.length > 1 && `To ${block.to.join(', ')}`, !mine && recipient() === '*' && block.name, block.page && block.page.split('/').pop().replace(/\.html$/, '')].filter(Boolean);
+    const item = el('div', { className: `msg ${mine ? 'me' : 'them'}${block.from === 'note' ? ' recap' : ''}` });
     if (names.length) item.append(el('small', { textContent: names.join(' · ') }));
     if (block.picks?.length) item.append(el('small', { className: 'pointed', textContent: block.picks.map((label, i) => `${i + 1} ${label}`).join(' · ') }));
     item.append(el('div', { className: 'text' }, ...(mine ? [el('p', { textContent: block.text })] : markdown(block.text))));
     return item;
   }
+  const dayOf = (at) => {
+    const d = new Date(at);
+    if (!at || Number.isNaN(d.getTime())) return '';
+    return d.toDateString() === new Date().toDateString() ? 'Today' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  };
 
   function draw() {
     const items = data?.items || [];
     const said = items.filter((m) => m.from === 'agent').at(-1)?.at || 0;
-    if (!panel.hidden) keep.set(seenKey(), String(said));
+    const reading = !panel.hidden && inside;
+    if (reading) keep.set(seenKey(), String(said));
     const unread = said > (Number(keep.get(seenKey())) || 0);
     for (const t of toggles) { t.classList.toggle('unread', unread); t.ariaExpanded = String(!panel.hidden); }
-    const on = (data?.agents || []).filter((a) => a.listening).map((a) => a.name);
-    state.textContent = !data ? 'Loading…' : on.length ? `Listening: ${on.join(', ')}.`
-      : data.agents.length ? 'Busy. It reads your message when it next listens.'
-        : 'No agent is listening. Ask yours to “listen to the CS Labs chat”.';
-    state.classList.toggle('on', on.length > 0);
     choose();
+    head();
+    if (!inside) return;
     const list = blocks(items);
     const signature = `${project.id}|${recipient()}|${data?.working}|${list.length}|${list.at(-1)?.key}|${list.at(-1)?.steps?.length || 0}`;
     if (drawn === signature) return;
@@ -136,19 +185,23 @@ export function chatPanel(source, point) {
     drawn = signature;
     const atEnd = first || log.scrollHeight - log.scrollTop - log.clientHeight < 60;
     if (first) nodes.clear();
-    const shown = list.map((block) => {
+    let day = '';
+    const shown = list.flatMap((block) => {
       const version = block.steps?.length || 0;
       let had = nodes.get(block.key);
       if (had?.version !== version) {
         const node = build(block);
-        if (had) node.querySelector('details').open = had.node.querySelector('details').open;
+        if (had) node.open = had.node.open;
         else if (!first) node.classList.add('new');
         had = { node, version };
         nodes.set(block.key, had);
       }
-      return had.node;
+      const on = dayOf(block.at || block.steps?.[0]?.at);
+      if (!on || on === day) return [had.node];
+      day = on;
+      return [el('span', { className: 'day', textContent: on }), had.node];
     });
-    if (data?.working) shown.push(el('li', { className: 'working', ariaLabel: 'Working' }, el('i', {}), el('i', {}), el('i', {})));
+    if (data?.working) shown.push(el('div', { className: 'typing', ariaLabel: 'Working' }, el('i', {}), el('i', {}), el('i', {})));
     log.replaceChildren(...shown);
     if (atEnd) log.scrollTop = log.scrollHeight;
   }
@@ -167,6 +220,7 @@ export function chatPanel(source, point) {
     } catch (error) {
       if (asked !== project) return;
       state.textContent = `The chat could not be read: ${error.message}.`;
+      state.hidden = false;
     }
     clearTimeout(timer);
     // slower while the window is in the background: each read costs energy
@@ -180,17 +234,17 @@ export function chatPanel(source, point) {
     sync();
     keep.set('hub-chat-open', shown ? '1' : '');
     if (!shown) setPointing('');
-    if (shown) { drawn = ''; input.focus(); }
+    if (shown) { drawn = ''; if (inside) input.focus(); }
     read();
     readOthers();
   }
   for (const t of toggles) t.onclick = () => open(panel.hidden);
-  shut.onclick = () => open(false);
   // a tool brings up the chat its picks go into
   for (const t of tools) {
     t.onclick = () => {
       const tool = pointing === t.dataset.pick ? '' : t.dataset.pick;
       if (tool && panel.hidden) open(true);
+      if (tool) turn(true); // the picks show in a chat's box
       setPointing(tool);
     };
   }
@@ -203,7 +257,7 @@ export function chatPanel(source, point) {
       problem.hidden = false;
     });
   };
-  panel.onkeydown = (e) => { if (e.key !== 'Escape') return; if (pointing) setPointing(''); else open(false); };
+  panel.onkeydown = (e) => { if (e.key !== 'Escape') return; if (pointing) setPointing(''); else if (inside && e.target !== input) back.onclick(); else open(false); };
   input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
   // one way to send: the dock and the quick ask both end here. `failed(text, message)` puts the words back.
   function send(text, to, failed) {
@@ -260,6 +314,7 @@ export function chatPanel(source, point) {
     qbad.hidden = true;
     if (send(text, qwho.value || recipient(), (t, message) => { qtext.value = t; qbad.textContent = message; qbad.hidden = false; quick(true); })) { qtext.value = ''; quick(false); }
   };
+  turn(false);
   if (keep.get('hub-chat-open')) panel.hidden = false;
   sync();
 
@@ -295,7 +350,9 @@ export function chatPanel(source, point) {
       project = nextProject;
       data = null;
       picked = '';
-      who.hidden = true;
+      who.replaceChildren();
+      delete who.dataset.drawn;
+      turn(false);
       drawn = '';
       log.replaceChildren();
       input.value = (project && drafts.get(project.id)) || '';
