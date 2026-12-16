@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- New look (04-1): dark, with a sidebar of Recents, Waiting for you, Starred pages, your concerns and the project's lists. Cards show the number, status, concern and last edit; Status, Starred and Sort by menus.
+- New look (04-1): dark, with a sidebar of Recents, Waiting for you, the project's lists and your concerns. Cards show the number, status, concern and last edit; Status, Starred and Sort by menus.
+- Browse screen ported rule for rule from the design: click picks a page, double-click opens it, right-click has Open and Star; Start new concern and New page send a request to your agent.
 - Open project window over the whole app, opening where you left off.
 - Stars on pages, kept per lab. Principles and Parked tasks can be added, finished and deleted in the app, one note at a time.
 - Assets: Reference and Generated assets are one place; files are flagged Uploaded or AI generated.

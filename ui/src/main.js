@@ -1,13 +1,15 @@
+import './browse.css';
 import './style.css';
 import { lanes, draw } from './graph.js';
 import { backdrop } from './canvasbg.js';
 import { arrange, concerns } from './sidebar.js';
 import { referenceWindow, leaveReference } from './reference.js';
-import { skillsWindow } from './skills.js';
+import { skillsWindow, skillCount } from './skills.js';
 import { chatPanel } from './chat.js';
 import { projectsWindow } from './projects.js';
 import { filterMenu } from './menu.js';
 import { notesWindow } from './notes.js';
+import { navIcon, cardMenu, closeMenu, askAgent, toast, ago } from './browse.js';
 import { backend, STATIC } from './backend.js';
 
 // Nothing project-specific lives here: every project folder tells the hub its own pages, concerns and notes.
@@ -15,7 +17,7 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const slug = (name) => name.toLowerCase().replace(/\W+/g, '-');
 const day = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-const SORTS = { new: (a, b) => b.created - a.created, edited: (a, b) => b.edited - a.edited, old: (a, b) => a.created - b.created };
+const SORTS = { edited: (a, b) => b.edited - a.edited, name: (a, b) => a.name.localeCompare(b.name) };
 // the lists every project has, above its concerns
 const BOARDS = [
   ['assets', 'Assets', 'Nothing here yet. Drop files on this window.'],
@@ -73,7 +75,7 @@ function transition(kind, update) {
 }
 
 // a button in the top bar of the grid
-const barButton = (label, onclick) => { const b = el('button', { type: 'button', className: 'btn', textContent: label, onclick }); document.querySelector('main header .chat-toggle').before(b); return b; };
+const barButton = (label, onclick) => { const b = el('button', { type: 'button', textContent: label, onclick }); document.querySelector('.top .chat-toggle').before(b); return b; };
 
 const pad = (n) => String(n).padStart(2, '0'); // a concern's number as the file names write it
 
@@ -108,14 +110,12 @@ function dockIcon(desktop) {
 // what the install screen covers cannot be reached by keyboard either
 // a page made before the canvas; the design system is not one of a concern's pages
 const legacy = (p) => !p.canvas && p !== p.project.design;
-const behind = (covered) => document.querySelectorAll('body > aside, body > main, #chat, #viewer').forEach((e) => { e.inert = covered; });
+const behind = (covered) => document.querySelectorAll('#browse, #chat, #viewer').forEach((e) => { e.inert = covered; });
 
 // The desktop page needs the installed app and leave to use files. Until it has both, one screen stands in
 // front of everything and says the next step. It first shows only the logo, while the app answers.
 function gate() {
-  const logo = document.querySelector('.brand svg').cloneNode(true);
-  logo.setAttribute('width', 72);
-  logo.setAttribute('height', 72);
+  const logo = $('logo').content.firstElementChild.cloneNode(true);
   const screen = el('div', { id: 'gate' });
   screen.append(el('div', {}));
   screen.firstChild.append(logo);
@@ -178,7 +178,6 @@ async function start() {
 start().then((data) => {
   if (!data) return;
   const { title, projects } = data;
-  $('title').textContent = title || 'CS Labs';
   const all = [];
   for (const project of projects) {
     for (const p of project.pages) {
@@ -196,7 +195,7 @@ start().then((data) => {
     // a page goes to the concern its metadata names
     project.concerns = [...new Set(project.pages.map((p) => p.concern))].sort((a, b) => (a === 'Other') - (b === 'Other')).map((name) => {
       const concern = { name, project, mine: project.pages.filter((p) => p.concern === name), hash: `#/${project.id}/${slug(name)}` };
-      concern.latest = [...concern.mine].sort(SORTS.new)[0];
+      concern.latest = [...concern.mine].sort((a, b) => b.created - a.created)[0];
       concern.number = Math.min(...concern.mine.map((p) => p.major).filter(Number.isFinite));
       concern.mine.forEach((p) => { p.section = concern; });
       return concern;
@@ -217,45 +216,45 @@ start().then((data) => {
   }
   const places = projects.flatMap((p) => [...p.feeds, ...p.concerns, ...p.boards]);
 
-  let sort = SORTS[store.getItem('hub-sort')] ? store.getItem('hub-sort') : 'new';
+  let sort = SORTS[store.getItem('hub-sort')] ? store.getItem('hub-sort') : 'edited';
   // null is the project picker
   let current = null;
   let folder = ''; // the open folder of the Reference window
   let view = store.getItem('hub-view') === 'list' ? 'list' : 'grid';
   let viewing = null;
   let scroll = 0;
+  let cameFrom = null; // the list a page was opened from: Back returns to it
   const query = () => $('search').value.trim().toLowerCase();
+  const scroller = document.querySelector('#browse .body');
 
-  // sidebar: the open project's three lists, then its concerns, with one marker that slides to the open one
-  const marker = el('i', { className: 'marker' });
+  // sidebar: Recents and Waiting for you, the project's own lists, then its concerns
   const links = new Map();
   let drawn = null; // the project the sidebar shows
-  const goTo = (place) => () => { $('search').value = ''; scroll = 0; folder = ''; if (location.hash === place.hash) show('section'); };
+  const goTo = (place) => () => { $('search').value = ''; $('pq').value = ''; scroll = 0; folder = ''; if (location.hash === place.hash) show('section'); else location.hash = place.hash; };
+  const navItem = (glyph, name, onclick) => el('button', { type: 'button', className: 'nav', onclick }, el('span', { className: 'glyph', innerHTML: navIcon(glyph) }), el('span', { textContent: name }), el('small', {}));
   function side(project) {
+    $('who').querySelector('i').textContent = project.name[0];
+    $('who').querySelector('b').textContent = project.name;
     if (project === drawn) return;
     drawn = project;
     links.clear();
-    const boards = project.boards.map((b) => {
-      const link = el('a', { href: b.hash, onclick: goTo(b) }, el('span', { innerHTML: ICONS[b.board] }), el('span', { textContent: b.name }), el('small', {}));
-      links.set(b, link);
-      return link;
-    });
-    if (project.design) boards.push(el('a', { href: project.design.hash, onclick: () => { project.design.section.hash = location.hash || project.home.hash; } }, el('span', { innerHTML: ICONS.design }), el('span', { textContent: 'Design System' }), el('small', {})));
+    const keep = (place, node) => { links.set(place, node); return node; };
+    const feed = (key) => { const f = project.feeds.find((x) => x.feed === key); return keep(f, navItem(key, f.name, goTo(f))); };
+    const board = (key) => { const b = project.boards.find((x) => x.board === key); return keep(b, navItem(key, b.name, goTo(b))); };
+    const design = project.design && navItem('design', 'Design System', () => { project.design.section.hash = location.hash || project.home.hash; location.hash = project.design.hash; });
     const box = el('div', { className: 'concerns' });
     const found = (key) => project.concerns.find((c) => c.key === key);
     const link = (key) => {
       const c = found(key);
-      const a = el('a', { href: c.hash, onclick: goTo(c) }, el('em', { className: 'num', textContent: Number.isFinite(c.number) ? pad(c.number) : '' }), el('span', { textContent: c.name }), el('small', { textContent: c.mine.length }));
+      const a = el('button', { type: 'button', className: 'nav', onclick: goTo(c) },
+        el('span', { className: 'num', textContent: Number.isFinite(c.number) ? pad(c.number) : '' }),
+        el('span', { className: 'glyph', innerHTML: navIcon('folder'), style: `color:${colorOf(key)}` }),
+        el('span', { textContent: c.name }),
+        el('span', { className: 'end' }, el('small', { textContent: c.mine.length }), el('i', { className: 'dots', textContent: '⋯', title: 'Rename' })));
       links.set(c, a);
       return a;
     };
-    box.addEventListener('rendered', () => { mark(); slide(); });
-    const feeds = project.feeds.map((f) => {
-      const link = el('a', { href: f.hash, onclick: goTo(f) }, el('span', { innerHTML: ICONS[f.feed === 'starred' ? 'star' : f.feed] }), el('span', { textContent: f.name }), el('small', {}));
-      links.set(f, link);
-      return link;
-    });
-    $('nav').replaceChildren(marker, el('a', { className: 'switch', href: '#/' }, el('span', { innerHTML: ICONS.back }), el('b', { textContent: project.name })), el('div', { className: 'boards' }, ...feeds), box, el('div', { className: 'boards project' }, el('span', { className: 'group-label', textContent: 'Project' }), ...boards));
+    $('nav').replaceChildren(feed('recent'), feed('waiting'), el('h4', { textContent: 'Project' }), ...(design ? [design] : []), board('principles'), board('parked'), board('assets'), box, el('div', { className: 'last' }, board('skills')));
     concerns({
       box,
       layout: project.sidebar,
@@ -268,29 +267,16 @@ start().then((data) => {
         show();
       },
       edit: true,
-      changed: () => source.change(project, 'sidebar', project.sidebar).catch((error) => { $('note').textContent = `The sidebar was not saved: ${error.message}.`; $('note').hidden = false; }),
+      changed: () => { mark(); source.change(project, 'sidebar', project.sidebar).catch((error) => { $('note').textContent = `The sidebar was not saved: ${error.message}.`; $('note').hidden = false; }); },
     });
   }
-  const counted = (b) => (b.feed ? (b.feed === 'recent' ? 0 : b.mine.length) : b.board === 'assets' ? b.project.reference.files.length + b.project.reference.links.length + b.project.generated_assets.files.length : (b.project[b.board] || []).length);
+  const counted = (b) => (b.feed ? (b.feed === 'recent' ? 0 : b.mine.length) : b.board === 'skills' ? skillCount : b.board === 'assets' ? b.project.reference.files.length + b.project.reference.links.length + b.project.generated_assets.files.length : (b.project[b.board] || []).length);
   function mark() {
     for (const [place, link] of links) {
-      link.toggleAttribute('aria-current', !query() && place === current);
-      if (place.board || place.feed) link.querySelector('small').textContent = counted(place) || '';
+      if (!query() && place === current) link.setAttribute('aria-current', 'true'); else link.removeAttribute('aria-current');
+      if (place.board || (place.feed && place.feed !== 'recent')) link.querySelector('small').textContent = counted(place) || '';
     }
   }
-  // the marker follows the open link while a section is still moving
-  function slide() {
-    const link = !query() && links.get(current);
-    const shown = link && link.offsetParent;
-    marker.style.opacity = shown ? 1 : 0;
-    if (!shown) return;
-    const nav = $('nav').getBoundingClientRect();
-    const box = link.getBoundingClientRect();
-    marker.style.height = `${box.height}px`;
-    marker.style.width = `${box.width}px`;
-    marker.style.transform = `translate(${box.left - nav.left + $('nav').scrollLeft}px, ${box.top - nav.top + $('nav').scrollTop}px)`;
-  }
-  new ResizeObserver(slide).observe($('nav'));
 
   // the Open project window, while the address is the project picker: opening goes to the place the project was left at
   let chooser = null;
@@ -316,26 +302,40 @@ start().then((data) => {
   }
 
   // a concern has no colour of its own in the lab, so each name gets a steady one
-  const hue = (name) => { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-  const cdot = (name) => el('i', { className: 'cdot', style: `background:hsl(${hue(name)} 60% 62%)` });
+  const colorOf = (name) => { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 55% 58%)`; };
   const status = (p) => (p.meta.status ? el('span', { className: 'st' }, el('i', { className: `dot ${p.meta.status}` }), p.meta.status) : el('span', { className: 'st' }));
-  const picture = (p) => {
+  const picture = (p, ...over) => {
     const img = el('img', { src: p.thumb || 'data:,', alt: '', loading: 'lazy', draggable: false });
     img.onerror = () => img.replaceWith(el('span', { className: 'blank', textContent: 'No preview' }));
-    return el('div', { className: 'thumb' }, img);
+    return el('div', { className: 'th shot' }, img, ...over);
   };
-  const caption = (p) => el('span', { className: 'cn' }, cdot(p.section.name), el('span', { className: 'cname', textContent: p.section.name }), ...(legacy(p) ? [el('span', { className: 'old', textContent: 'Legacy', title: 'Made before the canvas: opens in a window' })] : []));
-  const link = (p, i, ...kids) => {
-    const a = el('a', { className: 'card page', href: p.hash }, el('div', { className: 'surface' }, ...kids));
-    a.dataset.id = p.hash;
-    a.style.setProperty('--i', Math.min(i, 9));
-    return a;
+  const concernLine = (p) => el('span', { className: 'muted' }, el('i', { style: `background:${colorOf(p.section.key || p.section.name)}` }), p.section.name, ...(legacy(p) ? [' · Legacy'] : []));
+  // one click picks a page, two open it
+  let picked = '';
+  const select = (hash) => {
+    picked = hash;
+    for (const c of $('list').querySelectorAll('[data-id]')) c.classList.toggle('sel', c.dataset.id === hash);
   };
+  const openPage = (p) => { location.hash = p.hash; };
+  const item = (p, className, ...kids) => {
+    const node = el('div', { className: `${className}${picked === p.hash ? ' sel' : ''}`, tabIndex: 0 }, ...kids);
+    node.dataset.id = p.hash;
+    node.onclick = () => select(p.hash);
+    node.ondblclick = () => openPage(p);
+    node.onkeydown = (e) => { if (e.key === 'Enter' && e.target === node) openPage(p); };
+    node.oncontextmenu = (e) => {
+      e.preventDefault();
+      select(p.hash);
+      cardMenu(e, [['Open', () => openPage(p)], [starred(p) ? 'Remove from Starred' : 'Add to Starred', () => toggleStar(p)]]);
+    };
+    return node;
+  };
+
   // stars: kept per lab, one page at a time. A star shows at once and goes back if it could not be saved.
   const starred = (p) => p.project.stars.has(p.path);
   function paintStars() {
-    for (const b of document.querySelectorAll('.star')) {
-      const p = b.id === 'vstar' ? viewing : all.find((x) => x.hash === b.dataset.id);
+    for (const b of document.querySelectorAll('.starbtn, #vstar')) {
+      const p = b.id === 'vstar' ? viewing : all.find((x) => x.hash === b.dataset.star);
       if (!p) continue;
       b.classList.toggle('on', starred(p));
       b.ariaPressed = String(starred(p));
@@ -355,36 +355,22 @@ start().then((data) => {
       $('note').hidden = false;
     });
   }
-  const starButton = (p) => {
-    const b = el('button', { type: 'button', className: 'star' });
-    b.dataset.id = p.hash;
-    b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); toggleStar(p); };
+  const starButton = (p, extra = '') => {
+    const b = el('button', { type: 'button', className: `starbtn ${extra}` });
+    b.dataset.star = p.hash;
+    b.onclick = (e) => { e.stopPropagation(); toggleStar(p); };
+    b.ondblclick = (e) => e.stopPropagation();
     return b;
   };
-  // grid: the number top left of the picture, the status bottom right; then the title, the concern, the last edit
-  function card(p, i) {
-    return link(p, i,
-      el('div', { className: 'shot' }, picture(p), el('span', { className: 'num', textContent: p.round || '' }), status(p), starButton(p)),
-      el('div', { className: 'text' }, el('b', { textContent: p.name, title: p.name }), caption(p), el('time', { textContent: `Edited ${day(p.edited)}` })));
-  }
-  // list: number, picture, title with its concern under it, status, last edit
-  function row(p, i) {
-    return link(p, i,
-      el('span', { className: 'num', textContent: p.round || '' }), picture(p),
-      el('div', { className: 'text' }, el('b', { textContent: p.name, title: p.name }), caption(p)),
-      status(p), el('time', { textContent: `Edited ${day(p.edited)}` }), starButton(p));
-  }
-
-
-  // slides a segmented control's thumb under the chosen button
-  function seg(id, value) {
-    const buttons = [...$(id).querySelectorAll('button')];
-    buttons.forEach((b) => { b.ariaPressed = b.dataset[id] === value; });
-    const on = buttons.find((b) => b.dataset[id] === value);
-    const thumb = $(id).querySelector('i');
-    thumb.style.width = `${on.offsetWidth}px`;
-    thumb.style.transform = `translateX(${on.offsetLeft}px)`;
-  }
+  // grid: number and status on the picture; then the title, the concern, the last edit
+  const card = (p) => item(p, 'file',
+    starButton(p),
+    picture(p, el('span', { className: 'numbadge', textContent: p.round || '', hidden: !p.round }), el('span', { className: 'stbadge', hidden: !p.meta.status }, status(p))),
+    el('div', { className: 'pinfo' }, el('div', {}, el('b', { textContent: p.name, title: p.name }), concernLine(p), el('span', { className: 'muted', textContent: `Edited ${ago(p.edited)}` }))));
+  const row = (p) => item(p, 'line',
+    picture(p),
+    el('span', { className: 'two' }, el('span', { className: 'ttl' }, el('b', { textContent: `${p.round ? `${p.round} ` : ''}${p.name}`, title: p.name }), starButton(p, 'row')), concernLine(p)),
+    status(p), el('span', { className: 'muted', textContent: ago(p.edited) }));
 
   // why this concern's pages exist: read by the user and by agents, kept in goals.json
   let editingGoal = null; // the concern whose goal is being typed, so a redraw keeps the draft
@@ -396,52 +382,50 @@ start().then((data) => {
     if (!concern) return;
     const { project, key } = concern;
     const goal = Object.hasOwn(project.goals || {}, key) ? String(project.goals[key]) : '';
-    const button = (textContent, onclick, type = 'button') => el('button', { type, className: 'btn', textContent, onclick });
     const edit = () => {
       editingGoal = concern;
-      const input = el('textarea', { value: goal, rows: 3, maxLength: 2000, ariaLabel: 'Goal', placeholder: 'Why are these pages being made and iterated? What should they achieve?' });
+      const input = el('input', { value: goal, maxLength: 2000, ariaLabel: 'Goal', placeholder: 'What this concern must achieve' });
       const close = () => { editingGoal = null; goalOf(concern); };
-      const problem = el('p', { role: 'alert', hidden: true });
-      const form = el('form', {}, input, problem, el('div', {}, button('Save', null, 'submit'), button('Cancel', close)));
-      form.onsubmit = (e) => {
-        e.preventDefault();
+      const save = () => {
         const value = input.value.trim();
         source.change(project, 'goals', { concern: key, goal: value }).then(() => {
           project.goals = { ...project.goals, [key]: value };
           close();
-        }).catch((error) => { problem.textContent = `The goal was not saved: ${error.message}.`; problem.hidden = false; });
+          toast(value ? 'Goal saved.' : 'Goal removed.');
+        }).catch((error) => toast(`The goal was not saved: ${error.message}.`));
       };
       input.onkeydown = (e) => {
-        if (e.key === 'Escape') close();
-        else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
+        if (e.key === 'Escape') { e.stopPropagation(); close(); }
+        else if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); save(); }
       };
-      box.replaceChildren(el('b', { textContent: 'Goal' }), form);
+      box.className = 'goal editing';
+      box.replaceChildren(el('span', { textContent: 'Goal' }), input, el('button', { type: 'button', className: 'go', textContent: 'Save', onclick: save }), el('button', { type: 'button', textContent: 'Cancel', onclick: close }));
       input.focus();
     };
-    box.classList.toggle('none', !goal);
-    box.replaceChildren(el('b', { textContent: 'Goal' }), el('p', { className: goal ? '' : 'unset', textContent: goal || 'No goal yet. Say why these pages are being made, so you and your agent stay on track.' }), button(goal ? 'Edit' : 'Add goal', edit));
+    box.className = `goal${goal ? '' : ' addgoal'}`;
+    box.tabIndex = goal ? -1 : 0;
+    box.onclick = goal ? null : () => { box.onclick = null; edit(); };
+    box.onkeydown = goal ? null : (e) => { if (e.key === 'Enter' && e.target === box) { e.preventDefault(); box.onkeydown = null; edit(); } };
+    box.replaceChildren(el('span', { textContent: 'Goal' }), el('p', { className: goal ? '' : 'muted', textContent: goal || 'No goal yet. Add one' }), ...(goal ? [el('button', { type: 'button', className: 'goaledit', textContent: 'Edit', onclick: (e) => { e.stopPropagation(); edit(); } })] : []));
   }
 
   // the bar's Status and Sort by menus. Status lists the statuses the pages in view have; none picked shows everything.
-  const ORDER = ['final', 'picked', 'open', 'shipped', 'reference', 'superseded', 'dropped'];
-  const SORT_NAMES = [['new', 'Newest'], ['edited', 'Edited'], ['old', 'Oldest']];
+  const ORDER = ['open', 'picked', 'final', 'dropped'];
+  const SORT_NAMES = [['edited', 'Last edited'], ['name', 'Alphabetical']];
   let assetSource = ''; // the Source menu of Assets: '', 'you' or 'ai'
   let statusPick = '';
   let starf = ''; // '' any, 'yes', 'no'
   let statusIn = null;
   function labelled(pages) {
     if (statusIn !== current) { statusPick = ''; starf = ''; statusIn = current; }
-    const rank = (l) => (ORDER.indexOf(l) + 1 || ORDER.length + 1);
-    const labels = [...new Set(pages.map((p) => p.meta.status).filter(Boolean))].sort((a, b) => rank(a) - rank(b));
+    // the four a page can be given, and any other one the pages here carry
+    const labels = [...new Set([...ORDER, ...pages.map((p) => p.meta.status).filter(Boolean)])];
     if (!labels.includes(statusPick)) statusPick = '';
     const cap = (l) => `${l[0].toUpperCase()}${l.slice(1)}`;
-    const menus = [];
-    if (labels.length) {
-      menus.push(filterMenu({
-        label: 'Status', value: statusPick, onPick: (v) => { statusPick = v; show(); },
-        options: [{ value: '', text: 'All', count: pages.length }, ...labels.map((l) => ({ value: l, text: cap(l), count: pages.filter((p) => p.meta.status === l).length }))],
-      }));
-    }
+    const menus = [filterMenu({
+      label: 'Status', value: statusPick, onPick: (v) => { statusPick = v; show(); },
+      options: [{ value: '', text: 'All' }, ...labels.map((l) => ({ value: l, text: cap(l) }))],
+    })];
     menus.push(filterMenu({
       label: 'Starred', value: starf, onPick: (v) => { starf = v; show(); },
       options: [{ value: '', text: 'Any' }, { value: 'yes', text: 'Starred' }, { value: 'no', text: 'Not starred' }],
@@ -460,9 +444,12 @@ start().then((data) => {
     $('filters').replaceChildren();
     const q = current ? query() : '';
     const board = (!q || current?.board === 'skills') && current?.board;
-    $('search').placeholder = board === 'skills' ? 'Search skills' : 'Search this project';
-    $('search').ariaLabel = $('search').placeholder;
     const main = document.querySelector('main');
+    closeMenu();
+    // the tools row and its two buttons belong to lists of pages
+    $('tools').hidden = !current || !!board;
+    $('newconcern').hidden = !current || !!board;
+    $('newpage').hidden = !current || !!board || !!current.feed;
     document.body.classList.toggle('picker', !current);
     const files = board === 'assets';
     main.classList.toggle('board', !!board && !files);
@@ -474,15 +461,13 @@ start().then((data) => {
     $('note').hidden = true;
     goalOf(current && !board && !q && !current.feed ? current : null);
     talk.at(current?.project || null);
-    $('list').classList.toggle('enter', enter === 'section');
-    $('list').classList.toggle('rows', view === 'list' && !!current && !board);
-    $('list').classList.toggle('pages', !!current && !board);
+    // pages lie in the design's grid; the other windows still draw their own
+    $('list').className = current && !board ? (view === 'list' ? 'rows tworows' : 'grid') : 'old-grid';
+    if (enter === 'section') scroller.scrollTop = 0;
     let shown;
-    let noun = ['page', 'pages'];
     let none = 'No pages yet. Add an HTML file to the project folder and refresh.';
     if (!current) {
       shown = projects;
-      noun = ['project', 'projects'];
       none = 'No project folders yet.';
       $('name').textContent = title || 'CS Labs';
       $('list').replaceChildren();
@@ -490,10 +475,8 @@ start().then((data) => {
     } else if (board) {
       side(current.project);
       $('name').textContent = current.name;
-      noun = ['item', 'items'];
       none = current.none;
       if (board === 'skills') {
-        noun = ['skill', 'skills'];
         shown = { length: skillsWindow({ list: $('list'), bar: $('refbar'), project: current.project, query: q, redraw: () => show() }) };
         if (q) none = `No skill matches “${q}”.`;
       } else if (board === 'assets') {
@@ -548,12 +531,10 @@ start().then((data) => {
       $('list').replaceChildren(...shown.map(view === 'list' ? row : card));
       paintStars();
     }
-    $('count').textContent = `${shown.length} ${noun[shown.length === 1 ? 0 : 1]}`;
     $('empty').textContent = none;
     $('empty').hidden = shown.length > 0;
+    for (const b of $('view').querySelectorAll('button')) b.ariaPressed = String(b.dataset.view === view);
     mark();
-    slide();
-    if (current && !board) seg('view', view);
   }
 
   // the viewer: the page runs in a frame under the hub's bar; its picture holds the place until it loads
@@ -952,7 +933,7 @@ start().then((data) => {
     touched = false;
     comparison(false);
     place();
-    document.querySelector('body > aside').hidden = document.querySelector('main').hidden = !!p;
+    $('browse').hidden = !!p;
     $('viewer').hidden = !p;
     document.title = p ? `${p.name} · ${title}` : title;
     if (!p) { $('stage').replaceChildren(); return; }
@@ -961,7 +942,7 @@ start().then((data) => {
     $('vname').textContent = p.round ? `${p.round} · ${p.name}` : p.name;
     if (legacy(p)) $('vname').append(el('span', { className: 'tag', textContent: 'Legacy' }));
     if (p.meta.status === 'final') $('vname').append(el('span', { className: 'tag final', textContent: 'final' }));
-    $('back').href = current.hash;
+    $('back').href = cameFrom?.project === p.project ? cameFrom.hash : current.hash;
     $('cproject').textContent = p.project.name;
     $('cproject').href = p.project.home.hash;
     $('csection').textContent = current.name;
@@ -978,7 +959,7 @@ start().then((data) => {
     open(p, '');
   }
 
-  const thumbOf = (p) => document.querySelector(`.card[data-id="${CSS.escape(p.hash)}"] .thumb`);
+  const thumbOf = (p) => document.querySelector(`#list [data-id="${CSS.escape(p.hash)}"] .th`);
 
   // Something changed on disk. On a list, read everything again. On a page, only what is on screen changes, so
   // zoom and compare stay as they are; the rest is read when the page is left.
@@ -1008,7 +989,7 @@ start().then((data) => {
       // opening: the picture on the card grows into the page
       const from = !viewing && thumbOf(page);
       if (from) from.style.viewTransitionName = 'stage';
-      if (!viewing) scroll = window.scrollY;
+      if (!viewing) scroll = scroller.scrollTop;
       const change = () => { if (from) from.style.viewTransitionName = ''; screen(page); $('stage').style.viewTransitionName = 'stage'; };
       if (first) change(); else transition(viewing ? 'page' : 'open', change);
       return;
@@ -1019,11 +1000,12 @@ start().then((data) => {
     const moved = next !== current;
     current = next;
     if (next) {
+      cameFrom = next;
       lastPlace = location.hash;
       store.setItem(`hub-last-${next.project.id}`, next.hash);
       store.setItem('hub-project', next.project.id);
     }
-    if (moved) { folder = ''; $('search').value = ''; }
+    if (moved) { folder = ''; $('search').value = $('pq').value = ''; }
     if (!left) {
       if (first || moved) show('section'); else show();
       return;
@@ -1034,10 +1016,10 @@ start().then((data) => {
       $('stage').style.viewTransitionName = '';
       screen(null);
       show();
-      window.scrollTo(0, scroll);
+      scroller.scrollTop = scroll;
       to = thumbOf(left);
       if (to) to.style.viewTransitionName = 'stage';
-    }).then(() => { if (to) to.style.viewTransitionName = ''; slide(); });
+    }).then(() => { if (to) to.style.viewTransitionName = ''; });
   }
 
   $('vstar').onclick = () => { if (viewing) toggleStar(viewing); };
@@ -1046,10 +1028,36 @@ start().then((data) => {
     if (!chosen || chosen === view) return;
     view = chosen;
     store.setItem('hub-view', view);
-    seg('view', view);
-    transition('sort', () => $('list').classList.toggle('rows', view === 'list'));
+    transition('sort', () => show());
   };
-  $('search').oninput = () => show();
+  // two boxes, one search: the sidebar's and the one over the list
+  $('search').oninput = () => { $('pq').value = $('search').value; show(); };
+  $('pq').oninput = () => { $('search').value = $('pq').value; show(); };
+  $('who').onclick = () => { location.hash = '#/'; };
+  const request = (text, to, done) => {
+    if (talk.say(text, to, (message) => toast(message))) toast(done);
+  };
+  $('newconcern').onclick = () => {
+    askAgent({
+      heading: 'Start a new concern', button: 'Start concern', agents: talk.agents(),
+      fields: [
+        { key: 'name', label: 'Concern name', placeholder: 'Checkout', needed: 'Name the concern.' },
+        { key: 'prompt', label: 'Initial prompt', placeholder: 'What should the agent design first?', lines: true, needed: 'Say what to design first.' },
+        { key: 'goal', label: 'Goal', placeholder: 'What this concern must achieve', optional: true },
+      ],
+      send: ({ name, prompt, goal }, to) => {
+        request(`Start a new concern “${name}” in this lab. First page: ${prompt}${goal ? `\nGoal of the concern, save it in goals.json: ${goal}` : ''}`, to, `${name}: request sent. It appears once committed.`);
+      },
+    });
+  };
+  $('newpage').onclick = () => {
+    const concern = current;
+    askAgent({
+      heading: `New page in ${concern.name}`, button: 'Ask for the page', agents: talk.agents(),
+      fields: [{ key: 'prompt', label: 'Initial prompt', placeholder: 'What should this page show?', lines: true, needed: 'Say what the page should show.' }],
+      send: ({ prompt }, to) => request(`Add a new page to the concern “${concern.key}”: ${prompt}`, to, 'Request sent. The page appears once committed.'),
+    });
+  };
   function escape() {
     const full = $('stage').querySelector('iframe.solo');
     if (talk.quickOpen()) talk.quick(false);
@@ -1067,9 +1075,9 @@ start().then((data) => {
     } else if (e.key === '/' && e.target !== $('search')) {
       e.preventDefault();
       $('search').focus();
-    } else if (e.key === 'Escape' && e.target === $('search')) {
-      $('search').value = '';
-      $('search').blur();
+    } else if (e.key === 'Escape' && (e.target === $('search') || e.target === $('pq'))) {
+      $('search').value = $('pq').value = '';
+      e.target.blur();
       show();
     }
   });
@@ -1083,6 +1091,7 @@ start().then((data) => {
   // a refresh on an open page still has its grid behind it
   const start = all.find((p) => p.hash === location.hash)?.section || places.find((s) => s.hash === location.hash);
   current = start || null;
+  cameFrom = places.includes(current) ? current : null;
   show('section');
   route(true);
   // pictures for pages that are new or changed, a few at a time
@@ -1095,8 +1104,8 @@ start().then((data) => {
             const page = project.pages.find((p) => p.id === id);
             if (!page) continue;
             page.thumb = thumb;
-            const holder = document.querySelector(`.card[data-id="${CSS.escape(page.hash)}"] .thumb`);
-            if (holder) holder.replaceChildren(el('img', { src: thumb, alt: '' }));
+            const holder = thumbOf(page);
+            if (holder) holder.querySelector('img, .blank')?.replaceWith(el('img', { src: thumb, alt: '' }));
           }
           if (!Object.keys(made).length) break;
         }

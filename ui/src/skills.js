@@ -1,6 +1,8 @@
 // The Skills list: agent skills from GitHub, picked by hand (skills.json). The app installs nothing. It copies a
 // request the user pastes to their agent, which reads the skill and asks before putting it anywhere.
 import data from './skills.json';
+// how many the library lists, for the sidebar
+export const skillCount = (data.skills || data).length;
 
 const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const stars = (n) => (n < 1000 ? String(n) : `${(n / 1000).toFixed(n < 100000 ? 1 : 0)}k`);

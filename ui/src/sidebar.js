@@ -66,21 +66,24 @@ export function concerns({ box, layout, link, shown, rename, edit, changed }) {
   }
   const row = (name, list) => {
     // an emptied name goes back to the one the pages carry
-    if (naming === name) return el('div', { className: 'concern-row' }, field(shown(name), 'Name', (to) => { if (to !== null) rename(name, to); }));
+    if (naming === name) return el('div', { className: 'naming' }, field(shown(name), 'Name', (to) => { if (to !== null) rename(name, to); }));
     const a = link(name);
     draggable(a, { name });
     target(a, (d) => concern(d) && d.name !== name, (after) => { const moved = drag.name; take(moved); list.splice(list.indexOf(name) + (after ? 1 : 0), 0, moved); }, true);
     if (!edit) return a;
-    return el('div', { className: 'concern-row' }, a, el('button', { type: 'button', className: 'tool', textContent: '✎', title: 'Rename', ariaLabel: `Rename ${shown(name)}`, onclick: () => { naming = name; render(); } }));
+    const dots = a.querySelector('.dots');
+    if (dots) dots.onclick = (e) => { e.stopPropagation(); naming = name; render(); };
+    a.oncontextmenu = (e) => { e.preventDefault(); naming = name; render(); };
+    return a;
   };
 
-  const title = (section) => el('div', { className: 'section-head' }, field(section.name, 'Section name', (to) => {
+  const title = (section) => el('div', { className: 'naming' }, field(section.name, 'Section name', (to) => {
     if (to) section.name = to;
     if (!section.name) layout.sections.splice(layout.sections.indexOf(section), 1);
   }));
   function head(section) {
     if (naming === section) return title(section);
-    const toggle = el('button', { type: 'button', className: 'section-name', textContent: section.name, ariaExpanded: !section.closed });
+    const toggle = el('button', { type: 'button', className: 'sec', textContent: `${section.closed ? '▸' : '▾'} ${section.name}`, ariaExpanded: !section.closed });
     toggle.onclick = () => { section.closed = !section.closed; done(); };
     const line = el('div', { className: 'section-head' }, toggle);
     if (edit) {
@@ -100,20 +103,20 @@ export function concerns({ box, layout, link, shown, rename, edit, changed }) {
   }
 
   function render() {
-    const label = el('div', { className: 'label' });
+    const label = el('div', { className: 'head' }, el('h4', { textContent: 'Concerns' }));
     if (edit) {
-      label.append(el('button', { type: 'button', className: 'tool shown', textContent: '+ Section', onclick: () => { const section = { name: '', closed: false, concerns: [] }; layout.sections.push(section); naming = section; render(); } }));
+      label.append(el('button', { type: 'button', textContent: '+ Add section', onclick: () => { const section = { name: '', closed: false, concerns: [] }; layout.sections.push(section); naming = section; render(); } }));
     }
     target(label, concern, () => { const moved = drag.name; take(moved); layout.loose.push(moved); });
-    const loose = el('div', { className: 'sections' }, ...layout.loose.map((n) => row(n, layout.loose)));
+    const loose = el('div', { className: 'group' }, ...layout.loose.map((n) => row(n, layout.loose)));
     const sections = layout.sections.map((s) => {
-      const inside = el('div', { className: 'sections' }, ...s.concerns.map((n) => row(n, s.concerns)));
-      if (!s.concerns.length && edit) inside.append(el('p', { className: 'drop-here', textContent: 'Drag here' }));
-      target(inside, concern, () => { const moved = drag.name; take(moved); s.concerns.push(moved); });
-      return el('div', { className: `user-section${s.closed ? ' closed' : ''}` }, head(s), inside);
+      const rows = s.closed ? [] : s.concerns.map((n) => row(n, s.concerns));
+      if (!s.concerns.length && !s.closed && edit) rows.push(el('p', { className: 'muted drop-here', textContent: 'Drag a concern here' }));
+      const group = el('div', { className: 'group' }, head(s), ...rows);
+      target(group, concern, () => { const moved = drag.name; take(moved); s.concerns.push(moved); });
+      return group;
     });
-    box.replaceChildren(...(edit ? [label] : []), loose, ...sections);
-    box.dispatchEvent(new Event('rendered'));
+    box.replaceChildren(label, loose, ...sections);
   }
   render();
 }

@@ -7,39 +7,40 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' role='img' aria-label='CS Labs'%3E%3Crect width='64' height='64' rx='16' fill='%233a46d6'/%3E%3Cpath fill='%23fff' d='M25 12h14a2.5 2.5 0 0 1 0 5h-1v9.6l11.6 19.2c2.3 3.8-.4 8.2-4.6 8.2H19c-4.2 0-6.9-4.4-4.6-8.2L26 26.600V17h-1a2.5 2.5 0 0 1 0-5z'/%3E%3Crect x='20' y='39' width='11' height='10' rx='2.5' fill='%23b9bef3'/%3E%3Crect x='33' y='39' width='11' height='10' rx='2.5' fill='%23ffb648'/%3E%3Ccircle cx='34' cy='31' r='2.5' fill='%23ffb648'/%3E%3C/svg%3E">
 <meta name="claude:search" content="A gallery of HTML design iterations, grouped by project and section, with thumbnails, search, grid and list views, version history and light or dark mode.">
 <script>document.documentElement.dataset.theme = 'dark';</script>
-  <script type="module" crossorigin src="/_hub/index-AwtAbZTB.js"></script>
-  <link rel="stylesheet" crossorigin href="/_hub/index-BUcIdJ6n.css">
+  <script type="module" crossorigin src="/_hub/index-2nihlCzn.js"></script>
+  <link rel="stylesheet" crossorigin href="/_hub/index-BiLlnoLW.css">
 </head>
 <body>
+<template id="logo"><svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#3a46d6"/><path fill="#fff" d="M25 12h14a2.5 2.5 0 0 1 0 5h-1v9.6l11.6 19.2c2.3 3.8-.4 8.2-4.6 8.2H19c-4.2 0-6.9-4.4-4.6-8.2L26 26.600V17h-1a2.5 2.5 0 0 1 0-5z"/><rect x="20" y="39" width="11" height="10" rx="2.5" fill="#b9bef3"/><rect x="33" y="39" width="11" height="10" rx="2.5" fill="#ffb648"/><circle cx="34" cy="31" r="2.5" fill="#ffb648"/></svg></template>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
-<aside>
-  <a class="brand" href="#/" aria-label="CS Labs home">
-    <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
-      <rect width="64" height="64" rx="16" fill="#3a46d6"/>
-      <path fill="#fff" d="M25 12h14a2.5 2.5 0 0 1 0 5h-1v9.6l11.6 19.2c2.3 3.8-.4 8.2-4.6 8.2H19c-4.2 0-6.9-4.4-4.6-8.2L26 26.600V17h-1a2.5 2.5 0 0 1 0-5z"/>
-      <rect x="20" y="39" width="11" height="10" rx="2.5" fill="#b9bef3"/>
-      <rect x="33" y="39" width="11" height="10" rx="2.5" fill="#ffb648"/>
-      <circle cx="34" cy="31" r="2.5" fill="#ffb648"/>
-    </svg>
-    <span id="title">CS Labs</span>
-  </a>
+<div class="ui six" id="browse">
+<aside class="side">
+  <button type="button" class="who" id="who" aria-haspopup="dialog" title="Open project (O)"><i></i><b></b><span class="muted">&#9662;</span></button>
+  <input type="search" id="search" placeholder="Search" aria-label="Search">
   <nav id="nav" aria-label="Project and concerns"></nav>
 </aside>
-<main>
-  <header class="bar">
-    <div class="heading"><h1 id="name"></h1><span id="count"></span></div>
-    <label class="search"><span data-icon="search"></span><input id="search" type="search" placeholder="Search this project" aria-label="Search this project"><kbd>/</kbd></label>
-    <span id="filters"></span>
-    <div class="seg" id="view" role="group" aria-label="View"><i></i><button type="button" data-view="grid" aria-label="Grid view" title="Grid view"><span data-icon="grid"></span></button><button type="button" data-view="list" aria-label="List view" title="List view"><span data-icon="rows"></span></button></div>
-    <button class="btn chat-toggle" type="button" aria-controls="chat" aria-expanded="false" hidden>Chat</button>
-  </header>
+<main class="main">
+  <div class="top">
+    <h3 id="name"></h3>
+    <button type="button" id="newpage" hidden>+ New page</button>
+    <button type="button" class="go" id="newconcern" hidden>+ Start new concern</button>
+    <button type="button" class="chatbtn chat-toggle" aria-controls="chat" aria-expanded="false" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat</button>
+  </div>
+  <div class="tools" id="tools">
+    <div class="pill" id="view" role="group" aria-label="View"><button type="button" data-view="grid">Grid</button><button type="button" data-view="list">List</button></div>
+    <input type="search" class="tsearch" id="pq" placeholder="Search pages" aria-label="Search pages">
+    <div class="acts" id="filters"></div>
+  </div>
   <p class="note" id="warn" role="alert" hidden></p>
   <section class="goal" id="goal" aria-label="Goal of this concern" hidden></section>
-  <div class="refbar" id="refbar" hidden></div>
-  <p class="note" id="note" role="status" hidden></p>
-  <div class="grid" id="list"></div>
-  <p class="empty" id="empty" role="status">Loading pages…</p>
+  <div class="body">
+    <div class="refbar" id="refbar" hidden></div>
+    <p class="note" id="note" role="status" hidden></p>
+    <div id="list"></div>
+    <p class="empty muted" id="empty" role="status">Loading pages…</p>
+  </div>
 </main>
+</div>
 <section id="viewer" aria-label="Page viewer" hidden>
   <header class="bar">
     <nav class="heading crumbs" aria-label="Breadcrumb"><a id="cproject"></a><i>/</i><a id="csection"></a><i>/</i><h2 id="vname" aria-current="page"></h2></nav>

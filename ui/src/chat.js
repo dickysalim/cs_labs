@@ -264,6 +264,9 @@ export function chatPanel(source, point) {
   sync();
 
   return {
+    agents: () => data?.agents || [],
+    // a message written outside the dock: a request for a new concern or page
+    say: (text, to, failed) => send(text, to, (_, message) => failed(message)),
     typing: () => !panel.hidden && (!!input.value.trim() || picks.length > 0),
     picked(pick) {
       if (!pointing || picks.length >= 8) return;

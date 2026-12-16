@@ -8,8 +8,10 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && opened) { e.preve
 
 export function filterMenu({ label, options, value, onPick }) {
   const now = options.find((o) => o.value === value) || options[0];
+  // every label is laid in one cell, so the button keeps the width of the longest
+  const vals = el('span', { className: 'vals' }, ...options.map((o) => el('span', { textContent: o.text, className: o === now ? 'on' : '' })));
   const button = el('button', { type: 'button', className: `fb${now !== options[0] ? ' active' : ''}`, ariaHasPopup: 'menu', ariaExpanded: 'false' },
-    el('span', { className: 'muted', textContent: label }), el('span', { className: 'val', textContent: now.text }), el('span', { className: 'caret', textContent: '▾' }));
+    el('span', { className: 'muted', textContent: label }), vals, el('span', { textContent: '▾' }));
   const wrap = el('span', { className: 'fm' }, button);
   let popup = null;
   const close = () => { popup?.remove(); popup = null; button.ariaExpanded = 'false'; if (opened === close) opened = null; };
