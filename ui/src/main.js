@@ -653,7 +653,15 @@ start().then((data) => {
     $('sync').checked = synced;
     panes().forEach((x, i) => x.classList.toggle('chosen', synced || i === pick));
     if (boarded) scenery.paint(looks[0]);
+    scales();
   }
+  // a page is told how large it is drawn, to keep its selection marks readable
+  function scales() {
+    for (const f of $('stage').querySelectorAll('iframe')) {
+      if (f.clientWidth) f.contentWindow?.postMessage({ csLabsScale: f.getBoundingClientRect().width / f.clientWidth }, '*');
+    }
+  }
+  document.addEventListener('pointing', () => scales());
   const choose = (i) => { if (comparing && i >= 0 && pick !== i) { pick = i; place(); } };
   // zoom about a point of the surface, so what is under the pointer stays there
   function zoomBy(factor, px, py) {

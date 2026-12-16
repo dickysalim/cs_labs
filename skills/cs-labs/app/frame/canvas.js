@@ -84,6 +84,20 @@ html:not([data-lab-full]),html:not([data-lab-full]) *{scrollbar-width:none!impor
   // picking is 'element', 'free' or false; path is the box being dragged, from the corner it started at
   let picking = false, path = null, from = null, hover = null, layer = null;
   const picks = new Map(); // id -> what to keep outlined: an element, or the outline drawn
+  let shown = 1; // how large the app draws the page: labels and the ✕ stay readable when zoomed out
+  // the ✕ on a drawn area drops it, with or without a tool in hand; listens before the pointing below
+  for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick']) {
+    addEventListener(type, (e) => {
+      const id = e.target.dataset?.csUnpick;
+      if (!id || !layer?.contains(e.target)) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      if (type !== 'pointerdown' || e.button !== 0) return;
+      picks.delete(id);
+      say({ type: 'unpicked', id });
+      paint();
+    }, true);
+  }
   const short = (value, max) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, max);
   const classes = (n) => [...n.classList].slice(0, 2).map((c) => `.${CSS.escape(c)}`).join('');
   const only = (selector) => { try { return document.querySelectorAll(selector).length === 1; } catch { return false; } };
@@ -132,15 +146,27 @@ html:not([data-lab-full]),html:not([data-lab-full]) *{scrollbar-width:none!impor
     all.append(svg(closed ? 'polygon' : 'polyline', { points: points.map((p) => `${p.x},${p.y}`).join(' '), fill: closed ? WASH : 'none', stroke: BLUE, 'stroke-width': 2, 'stroke-linejoin': 'round', ...(!closed && { 'stroke-dasharray': '6 4' }) }));
     return all;
   }
+  function cross(id, area) {
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.textContent = '✕';
+    x.title = 'Remove this selection';
+    x.dataset.csUnpick = id;
+    const left = Math.max(0, Math.min(innerWidth - 20 / shown, area.x + area.w - 10 / shown)), top = Math.max(0, area.y - 10 / shown);
+    x.style.cssText = `position:fixed;left:${left}px;top:${top}px;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:${BLUE};color:#fff;font:700 11px/20px system-ui;cursor:pointer;pointer-events:auto;transform:scale(${1 / shown});transform-origin:0 0`;
+    return x;
+  }
   function paint() {
     if (!layer?.isConnected) {
       layer = document.createElement('div');
       layer.style.cssText = 'position:fixed;inset:0;z-index:2147483647;pointer-events:none';
       document.documentElement.append(layer);
     }
-    const marks = [...picks.values()].flatMap((p, i) => {
+    const marks = [...picks].flatMap(([id, p], i) => {
       const at = p.node ? rectOf(p.node) : bounds(p.points);
-      return [p.node ? outline(at, true) : shape(p.points, true), badge(String(i + 1), at.x, at.y)];
+      const label = badge(String(i + 1), at.x, at.y);
+      label.style.cssText += `;transform:scale(${1 / shown});transform-origin:0 0`;
+      return [p.node ? outline(at, true) : shape(p.points, true), label, ...(p.node ? [] : [cross(id, at)])];
     });
     if (path) marks.push(shape(path, true));
     else if (picking === 'element' && hover) marks.push(outline(rectOf(hover), false));
@@ -183,6 +209,7 @@ html:not([data-lab-full]),html:not([data-lab-full]) *{scrollbar-width:none!impor
       } else if (type === 'pointermove') {
         if (path) path = box(from, point(e));
         hover = picking === 'element' ? document.elementFromPoint(e.clientX, e.clientY) : null;
+        if (layer?.contains(hover)) hover = null;
         paint();
       } else if (type === 'pointerup' && path) {
         const points = box(from, point(e));
@@ -199,6 +226,12 @@ html:not([data-lab-full]),html:not([data-lab-full]) *{scrollbar-width:none!impor
   addEventListener('pointercancel', () => { path = null; if (picking || picks.size) paint(); }, true);
   addEventListener('keydown', (e) => { if (picking && e.key === 'Escape') { e.preventDefault(); say({ type: 'pickend' }); } }, true);
   for (const type of ['scroll', 'resize']) addEventListener(type, () => { if (picks.size || picking) paint(); }, true);
+  addEventListener('message', (e) => {
+    const k = e.source === parent && Number(e.data?.csLabsScale);
+    if (!k || k === shown) return;
+    shown = k;
+    if (picks.size) paint();
+  });
   // the app says whether pointing is on and which picks are still attached
   addEventListener('message', (e) => {
     const ask = e.source === parent && e.data?.csLabsPick;
