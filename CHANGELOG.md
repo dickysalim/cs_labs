@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Chat: only your messages sit in a bubble, grey and tighter; the agent's are plain text.
 - Chat dock ported from the design: a list of chat sessions, then one session's chat with Go to page. The dock is 360 wide.
 - Skills library ported from the design: cards, a screen for each skill, search, Group, Stack and Sort by, install buttons that copy the request.
 - Assets ported from the design: one click picks and two open, a new preview with arrows, a file search, Grid and List.
