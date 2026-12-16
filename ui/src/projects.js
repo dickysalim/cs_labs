@@ -5,7 +5,7 @@ const waiting = (p) => p.pages.filter((x) => x.meta?.status === 'open').length;
 
 // projects: the hub's projects (a folder that cannot be opened has an `error`). selected: the id to start on.
 // cancel: leaves the window without choosing; leave it out on the first launch, when there is nothing to go back to.
-export function projectsWindow({ projects, selected, cancel, open, add, day }) {
+export function projectsWindow({ projects, selected, current, cancel, open, add, day }) {
   let chosen = projects.find((p) => p.id === selected && !p.error) || projects.find((p) => !p.error) || null;
   const nodes = new Map();
   const path = el('span', { className: 'pw-path' });
@@ -37,7 +37,7 @@ export function projectsWindow({ projects, selected, cancel, open, add, day }) {
         el('small', { textContent: `${p.pages.length} pages · ${p.concerns.length} concerns · ${waiting(p)} waiting` }),
         el('small', { textContent: p.pages.length ? `Edited ${day(Math.max(...p.pages.map((x) => x.edited)))}` : 'No pages yet' }),
       ];
-    const node = el('div', { className: `pw-card${p.error ? ' bad' : ''}`, tabIndex: 0, role: 'option' }, thumb, el('div', { className: 'pw-meta' }, el('b', { textContent: p.name }), ...lines));
+    const node = el('div', { className: `pw-card${p.error ? ' bad' : ''}`, tabIndex: 0, role: 'option' }, thumb, el('div', { className: 'pw-meta' }, el('b', { textContent: p.name }, ...(p.id === current ? [el('small', { textContent: ' (open)' })] : [])), ...lines));
     node.onclick = () => select(p);
     node.ondblclick = () => { select(p); if (!p.error) open(p); };
     node.onkeydown = (e) => {

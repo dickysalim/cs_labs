@@ -232,31 +232,41 @@ dialog.add div { display: flex; justify-content: flex-end; gap: 8px; }
 #chat .msg .pointed { color: var(--accent); overflow-wrap: anywhere; }
 
 /* the Open project window: over everything, the chat included */
-.pw { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); }
+.pw { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0,0,0,.55); font: 13px/1.45 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; user-select: none; }
 .pw.first { background: #1b1b1b; }
-.pw-box { width: min(940px, 94vw); max-height: 94vh; display: flex; flex-direction: column; border-radius: var(--r-md); border: 1px solid var(--edge); background: var(--raised); box-shadow: var(--high); overflow: hidden; }
+.pw *, dialog.pw-add * { box-sizing: border-box; scrollbar-width: none; }
+.pw-box { width: min(940px, 94vw); max-height: 94%; display: flex; flex-direction: column; border: 1px solid #4a4a4a; border-radius: 12px; background: #333; color: #f0f0f0; box-shadow: 0 24px 60px rgba(0,0,0,.5); overflow: hidden; }
 .pw-box header { display: flex; align-items: center; gap: 12px; padding: 20px 24px 12px; }
-.pw-box h3 { margin: 0 auto 0 0; font-size: var(--fs-title); font-weight: 650; letter-spacing: -0.01em; }
-.pw button { height: 30px; padding: 0 12px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: inherit; white-space: nowrap; cursor: pointer; }
-.pw button:hover { background: var(--line); }
-.pw-ghost, .pw-quiet { border: 1px solid var(--edge) !important; border-radius: 16px !important; }
-.pw-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 8px 24px 20px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.pw-card { border: 2px solid transparent; border-radius: 10px; background: var(--tint); overflow: hidden; cursor: pointer; }
-.pw-card:hover { background: var(--line); }
-.pw-card.sel { border-color: var(--blue); }
+.pw-box h3 { margin: 0 auto 0 0; font-size: 20px; }
+.pw button, dialog.pw-add button { height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: #f0f0f0; font: inherit; white-space: nowrap; cursor: pointer; }
+.pw button:hover, dialog.pw-add button:hover { background: #444; }
+.pw .pw-ghost { border: 1px solid #5a5a5a; border-radius: 16px; }
+.pw .pw-quiet, dialog.pw-add .pw-quiet { border: 1px solid #5a5a5a; border-radius: 16px; padding: 0 20px; }
+.pw-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 8px 24px 20px; overflow: auto; }
+.pw-card { border: 2px solid transparent; border-radius: 10px; background: #404040; overflow: hidden; cursor: pointer; }
+.pw-card:hover { background: #4a4a4a; }
+.pw-card.sel { border-color: #4b9bff; }
 .pw-card.bad { cursor: default; }
-.pw-thumb { aspect-ratio: 16 / 10; display: grid; place-items: center; background: var(--sunk); color: var(--muted); font-size: var(--fs-small); overflow: hidden; }
+.pw-thumb { aspect-ratio: 16 / 10; display: grid; place-items: center; background: #3a3a3a; color: #a8a8a8; font-size: 12px; overflow: hidden; }
 .pw-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
 .pw-meta { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; min-width: 0; }
 .pw-meta b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pw-meta small { color: var(--muted); font-size: var(--fs-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pw-meta b small { font-weight: 400; }
+.pw-meta small { color: #a8a8a8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pw-card.bad small { color: #ff8a8a; white-space: normal; }
-.pw-none { grid-column: 1 / -1; margin: 0; padding: 40px 0; text-align: center; color: var(--muted); }
-.pw-box footer { display: flex; align-items: center; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--edge); background: var(--bg); }
-.pw-path { margin-right: auto; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pw .pw-open { padding: 0 22px; border-radius: 16px; background: var(--blue); color: #fff; font-weight: 600; }
-.pw .pw-open:hover { background: #0b86e0; }
-.pw .pw-open:disabled { opacity: 0.4; cursor: default; }
+.pw-none { grid-column: 1 / -1; margin: 0; padding: 40px 0; text-align: center; color: #a8a8a8; }
+.pw-box footer, dialog.pw-add footer { display: flex; align-items: center; gap: 10px; padding: 14px 24px; border-top: 1px solid #4a4a4a; background: #2c2c2c; }
+.pw-path { margin-right: auto; color: #a8a8a8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pw .pw-open, dialog.pw-add .pw-open { padding: 0 22px; border-radius: 16px; background: #1473e6; color: #fff; font-weight: 600; }
+.pw .pw-open:hover, dialog.pw-add .pw-open:hover { background: #0d66d0; }
+.pw .pw-open:disabled { opacity: .4; cursor: default; }
+dialog.add.pw-add { width: min(560px, 94vw); padding: 0; border: 1px solid #4a4a4a; border-radius: 12px; background: #333; color: #f0f0f0; font: 13px/1.45 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; overflow: hidden; }
+dialog.pw-add form { gap: 0; }
+dialog.pw-add h3 { margin: 0; padding: 20px 24px 12px; font-size: 20px; }
+dialog.pw-add label { display: grid; gap: 6px; padding: 4px 24px 18px; font-weight: 600; }
+dialog.pw-add input { height: 34px; padding: 0 10px; border: 1px solid #4a4a4a; border-radius: 6px; background: #1e1e1e; font-weight: 400; }
+dialog.pw-add p { margin: -10px 0 0; padding: 0 24px 14px; color: #ff8a8a; font-size: 12px; }
+dialog.pw-add footer { justify-content: flex-end; }
 @media (max-width: 760px) { .pw-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .pw-list { grid-template-columns: minmax(0, 1fr); } }
 

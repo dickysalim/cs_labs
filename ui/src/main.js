@@ -80,11 +80,11 @@ const pad = (n) => String(n).padStart(2, '0'); // a concern's number as the file
 
 // the user types or pastes the folder's path: a page cannot be told it by a folder picker
 function addProject() {
-  const input = el('input', { type: 'text', placeholder: '/Users/you/Documents/project/my_lab', ariaLabel: 'Folder path', required: true });
+  const input = el('input', { type: 'text', placeholder: '/Users/you/Documents/project/my_lab', required: true });
   const said = el('p', { role: 'alert' });
-  const close = el('button', { type: 'button', className: 'btn', textContent: 'Cancel' });
-  const form = el('form', {}, el('b', { textContent: 'Add project' }), el('p', { textContent: 'Full path of the folder that holds project.json.' }), input, said, el('div', {}, close, el('button', { type: 'submit', className: 'btn', textContent: 'Add' })));
-  const box = el('dialog', { className: 'add' }, form);
+  const close = el('button', { type: 'button', className: 'pw-quiet', textContent: 'Cancel' });
+  const form = el('form', {}, el('h3', { textContent: 'Add project' }), el('label', {}, 'Full path of the folder that holds project.json', input), said, el('footer', {}, close, el('button', { type: 'submit', className: 'pw-open', textContent: 'Add' })));
+  const box = el('dialog', { className: 'add pw-add' }, form);
   close.onclick = () => box.close();
   box.onclose = () => box.remove();
   form.onsubmit = (e) => {
@@ -287,6 +287,7 @@ start().then((data) => {
     chooser = projectsWindow({
       projects,
       selected: store.getItem('hub-project'),
+      current: lastPlace ? store.getItem('hub-project') : null,
       cancel: lastPlace ? () => { location.hash = lastPlace; } : null,
       open: (project) => { location.hash = placeOf(project); },
       add: addProject,
@@ -1026,6 +1027,8 @@ start().then((data) => {
     // an unknown address is the project picker
     const next = places.find((s) => s.hash === location.hash) || null;
     const left = viewing;
+    // the window opens over what was on screen, which stays there
+    if (!next && current && !left) return chooseProject();
     const moved = next !== current;
     current = next;
     if (next) {
