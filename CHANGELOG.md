@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Skills library ported from the design: cards, a screen for each skill, search, Group, Stack and Sort by, install buttons that copy the request.
 - Assets ported from the design: one click picks and two open, a new preview with arrows, a file search, Grid and List.
 - Principles and Parked Tasks ported from the design. Tasks can be typed in place, renamed, dragged, and made subtasks (Tab, Shift Tab); a subtask is a `###` note in `parked.md`.
 - New look (04-1): dark, with a sidebar of Recents, Waiting for you, the project's lists and your concerns. Cards show the number, status, concern and last edit; Status, Starred and Sort by menus.

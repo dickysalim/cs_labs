@@ -4,7 +4,7 @@ import { lanes, draw } from './graph.js';
 import { backdrop } from './canvasbg.js';
 import { arrange, concerns } from './sidebar.js';
 import { referenceWindow, leaveReference, closePreview } from './reference.js';
-import { skillsWindow, skillCount } from './skills.js';
+import { skillsWindow, skillCount, leaveSkills } from './skills.js';
 import { chatPanel } from './chat.js';
 import { projectsWindow } from './projects.js';
 import { filterMenu } from './menu.js';
@@ -450,7 +450,9 @@ start().then((data) => {
     $('tools').hidden = !current || !!board;
     // Principles and Parked Tasks have a row of their own, which they fill
     const notes = board === 'principles' || board === 'parked';
-    $('boardtools').hidden = !notes && board !== 'assets';
+    $('boardtools').hidden = !notes && board !== 'assets' && board !== 'skills';
+    $('boardtools').classList.toggle('sktools', board === 'skills');
+    if (board !== 'skills') leaveSkills();
     if (!notes) { stopNotes(); delete $('boardtools').dataset.kind; }
     if (board !== 'assets') closePreview();
     $('newconcern').hidden = !current || !!board;
@@ -462,12 +464,11 @@ start().then((data) => {
     main.classList.toggle('assets', files);
     main.classList.toggle('skills', board === 'skills');
     leaveReference(main);
-    $('refbar').hidden = true;
     $('note').hidden = true;
     goalOf(current && !board && !q && !current.feed ? current : null);
     talk.at(current?.project || null);
     // pages lie in the design's grid; the other windows still draw their own
-    $('list').className = current && !board ? (view === 'list' ? 'rows tworows' : 'grid') : board && board !== 'skills' ? '' : 'old-grid';
+    $('list').className = current && !board ? (view === 'list' ? 'rows tworows' : 'grid') : board ? '' : 'old-grid';
     if (enter === 'section') scroller.scrollTop = 0;
     let shown;
     let none = 'No pages yet. Add an HTML file to the project folder and refresh.';
@@ -482,8 +483,7 @@ start().then((data) => {
       $('name').textContent = current.name;
       none = current.none;
       if (board === 'skills') {
-        shown = { length: skillsWindow({ list: $('list'), bar: $('refbar'), project: current.project, query: q, redraw: () => show() }) };
-        if (q) none = `No skill matches “${q}”.`;
+        shown = { length: skillsWindow({ list: $('list'), bar: $('boardtools'), project: current.project, query: q, redraw: () => show() }) };
       } else if (board === 'assets') {
         // both piles in one view: what the user uploaded and what the agent made, each flagged
         const mine = current.project;

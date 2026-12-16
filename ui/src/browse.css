@@ -51,6 +51,36 @@
 .ui .starbtn.row.on{opacity:1}
 :where(.ui) .line:hover .starbtn.row{opacity:1}
 .ui .starbtn.always{opacity:1}
+:where(.ui) .logo{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;color:#fff;font-style:normal;font-weight:700;font-size:18px;flex:none}
+:where(.ui) .logo.big{width:72px;height:72px;border-radius:16px;font-size:32px}
+:where(.ui) .hero{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:26px 28px;margin-bottom:18px;border-radius:16px;background:linear-gradient(135deg,var(--c),#2c2c2c 85%)}
+:where(.ui) .hero h2{font-size:30px;margin:8px 0 4px;letter-spacing:-.02em}
+:where(.ui) .hero p{max-width:56ch;color:#e8e8e8;font-size:14px}
+:where(.ui) .sk{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--line);border-radius:14px;background:#333;cursor:pointer}
+:where(.ui) .sk:hover{border-color:#777}
+:where(.ui) .sk-top{display:flex;gap:12px;align-items:center}
+:where(.ui) .sk-top div{min-width:0}
+:where(.ui) .sk-top b,:where(.ui) .sk-top span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:where(.ui) .clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#d6d6d6;min-height:38px}
+:where(.ui) .sk-stats{display:flex;gap:14px;align-items:center;flex-wrap:wrap;color:var(--muted)}
+:where(.ui) .sk-stats.big{font-size:14px;margin-top:10px;color:#e4e4e4}
+:where(.ui) .sk-foot{display:flex;gap:6px;align-items:center;margin-top:auto}
+:where(.ui) .sk-foot button{margin-left:auto;border:1px solid #555}
+:where(.ui) .badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#444;font-size:11px;font-weight:600;color:#ddd}
+:where(.ui) .badge.ok{background:rgba(20,174,92,.22);color:#5fe3a1}
+:where(.ui) .badge.warn{background:rgba(242,162,12,.22);color:#f5c26b}
+:where(.ui) .detail{display:flex;flex-direction:column;gap:18px}
+:where(.ui) .detail>button{align-self:flex-start}
+:where(.ui) .dh{display:flex;gap:18px;align-items:flex-start}
+:where(.ui) .dh h2{font-size:26px;letter-spacing:-.02em;margin:0}
+:where(.ui) .dbtn{display:flex;gap:8px;flex:none}
+:where(.ui) .dbtn button:not(.go){border:1px solid #555}
+:where(.ui) .dcols{display:grid;grid-template-columns:1fr 280px;gap:32px}
+:where(.ui) .dcols h4{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+:where(.ui) .note{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--sunk);color:var(--muted)}
+:where(.ui) .dside dl{display:grid;grid-template-columns:90px 1fr;gap:8px 10px;margin:0}
+:where(.ui) .dside dt{color:var(--muted)}
+:where(.ui) .dside dd{margin:0;overflow:hidden;text-overflow:ellipsis}
 :where(.ui) .rows{display:flex;flex-direction:column}
 :where(.ui) .rows .line{display:grid;grid-template-columns:64px 1fr 160px 110px 130px;gap:14px;align-items:center;padding:8px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap}
 :where(.ui) .rows .line.sel{background:var(--wash)}
@@ -148,6 +178,10 @@
 :where(.ui) .count{display:flex;align-items:center;gap:8px;margin:0 0 14px;min-height:30px;color:var(--muted)}
 .ui .count button{height:30px;padding:0 10px;color:var(--text);font-weight:600}
 :where(.ui) .tools .tsearch{flex:1;min-width:120px;max-width:420px;height:36px;margin-left:8px}
+.ui .sk-foot{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+.ui .sk-foot button{width:100%;height:32px;padding:0 8px;border:1px solid #555;border-radius:8px;font-size:12px;font-weight:600}
+.ui .sk-foot button:first-child{background:var(--wash);border-color:rgba(13,153,255,.45);color:#cfe8ff}
+.ui .sk-foot button:first-child:hover{background:rgba(13,153,255,.32)}
 :where(.ui) .rules{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 :where(.ui) .rules li{display:grid;grid-template-columns:36px 1fr auto 26px;gap:14px;align-items:start;padding:14px 16px;background:#303030}
 :where(.ui) .rules li+li{border-top:1px solid var(--line)}
@@ -201,6 +235,8 @@
 :where(.ui) .main{container-type:inline-size}
 @container (max-width: 860px) {
 :where(.ui) .grid.skgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+:where(.ui) .tools.sktools{justify-content:center}
+:where(.ui) .tools.sktools #sq{flex:1 1 100%!important;max-width:none}
 :where(.ui) .tools .acts.mv{display:none}
 :where(.ui) .main .count .acts2{display:flex}
 :where(.ui) .tools{flex-wrap:wrap;row-gap:8px}

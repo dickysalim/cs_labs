@@ -71,9 +71,6 @@ h1 { font-size: 21px; font-weight: 700; } h2 { font-size: 16px; font-weight: 650
 .rows .card:hover .surface { transform: translateY(-1px); }
 /* parked tasks and principles are a reading list; reference has its own bar */
 .board .old-grid { grid-template-columns: minmax(0, 720px); gap: 10px; }
-.refbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 24px 0; }
-.refbar > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.refbar .hint { flex: 1 1 200px; color: var(--muted); font-size: 13px; }
 .note { margin: 0; padding: 12px 24px 0; color: var(--text); font-weight: 500; }
 .reference .old-grid { grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--size, 290px) * 0.75), 100%), 1fr)); gap: 16px; }
 .dropping { outline: 2px dashed var(--accent); outline-offset: -10px; }
@@ -231,29 +228,7 @@ dialog.add div { display: flex; justify-content: flex-end; gap: 8px; }
 #gate .other { margin-top: 20px; font-size: 13px; }
 
 /* the Skills list */
-.skills .old-grid { grid-template-columns: minmax(0, 920px); gap: 10px; }
 .board.skills .search { display: flex; }
-.skills .refbar { flex-direction: column; align-items: flex-start; gap: 10px; }
-.refbar [role=group] > b { width: 76px; color: var(--muted); font-size: 12px; }
-.refbar .hint { margin: 0; }
-.skills .refbar .hint { flex: none; text-wrap: balance; }
-.chip { height: 28px; padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; transition: border-color 0.15s, transform 0.18s var(--press); }
-.chip:hover { border-color: var(--accent); }
-.chip:active { transform: scale(0.95); }
-.chip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.skill { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: var(--lift); }
-.skill .about { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.skill header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-.skill header b { font-size: 16px; overflow-wrap: anywhere; }
-.skill .stars { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.skill p { margin: 0; max-width: 68ch; font-size: 14.5px; text-wrap: pretty; }
-.skill .meta { display: flex; flex-wrap: wrap; gap: 6px; }
-.skill .tag.doing { background: var(--soft); color: var(--accent); font-weight: 650; }
-.skill small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-.skill small a { color: var(--accent); }
-.skill footer { flex: 0 0 172px; display: flex; flex-direction: column; gap: 8px; }
-.skill footer b { color: var(--muted); font-size: 12px; }
-.skill footer .btn { font-size: 13px; }
 /* a page the user called final */
 .tag.final { background: var(--accent); color: var(--on-accent); font-weight: 700; }
 .log .tag, .crumbs .tag { margin-left: 8px; font-size: 12px; vertical-align: 1px; }
@@ -460,7 +435,6 @@ div.session { color: var(--muted); }
 .ui .goal.addgoal { cursor: pointer; border-style: dashed; background: none; }
 .ui .goal.addgoal:hover { border-color: var(--blue); }
 .ui .body > .note { padding: 0 0 12px; }
-.ui .body > .refbar { padding: 0 0 4px; }
 .ui .body > .empty { padding-top: 200px; text-align: center; }
 .ui .body > .old-grid { padding: 4px 0 0; }
 .ui .menu { width: 200px; }
@@ -539,3 +513,11 @@ div.session { color: var(--muted); }
 .ui .view footer > span { min-width: 0; overflow-wrap: anywhere; }
 .ui .count .acts2.mine button:last-child:not(:hover) { color: var(--muted); }
 .ui .arows .line .dl { position: static; }
+
+/* skills library: what the design's page does not need */
+.ui .sknote { margin-top: 18px; font-size: 12px; text-align: center; text-wrap: balance; }
+.ui .sknone { grid-column: 1 / -1; padding-top: 80px; text-align: center; }
+.ui .dname { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ui .dbtn a { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid #555; border-radius: 8px; color: var(--text); font-weight: 600; text-decoration: none; }
+.ui .detail .note { color: var(--muted); }
+.ui .dside dl + h4 { margin-top: 18px; }
